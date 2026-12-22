@@ -167,6 +167,47 @@ export function StudioShell() {
       setProjects(projs);
       setSettings(ws);
       if (me) setCurrentUser(me);
+
+      // Restore the exact model, tab, inspector entity & view filters from the URL on page refresh / deep link.
+      // A fresh visit to `/` (no query params) still lands cleanly on Repository Home without auto-opening a model.
+      const needsAuth = Boolean(me && me.auth_gate_enabled !== false && !me.authenticated);
+      if (!needsAuth && typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        const urlModelId = (params.get("model") || "").trim();
+        const urlTab = (params.get("tab") || "").trim();
+        const urlView = (params.get("view") || "").trim();
+        const urlLayer = (params.get("layer") || "").trim().toUpperCase();
+        const urlEntityId = (params.get("entity") || "").trim();
+
+        if (urlView === "logical" || urlView === "physical") {
+          setViewMode(urlView);
+        }
+        if (["ALL", "BRONZE", "SILVER", "GOLD"].includes(urlLayer)) {
+          setLayerFilter(urlLayer);
+        }
+
+        if (urlModelId && projs.some((p) => p.id === urlModelId)) {
+          const [detail, lint] = await Promise.all([
+            api.getProject(urlModelId),
+            api.lintProject(urlModelId),
+          ]);
+          setActiveProject(detail);
+          setLintReport(lint);
+          if (urlEntityId) {
+            const matchedEntity = detail.entities.find((e) => e.id === urlEntityId) || null;
+            setSelectedEntity(matchedEntity);
+          }
+          const restoredTab =
+            urlTab === "lineage" || urlTab === "standards" || urlTab === "home"
+              ? urlTab
+              : "erd";
+          setActiveTab(restoredTab);
+        } else if (urlTab === "standards") {
+          setActiveTab("standards");
+        } else {
+          setActiveTab("home");
+        }
+      }
     } catch (err: any) {
       setBootError(err?.message || "Could not connect to LakeModel AI backend.");
     } finally {
@@ -174,16 +215,46 @@ export function StudioShell() {
     }
   }, []);
 
-  // Initial load: fetch repository list, settings & verified user identity ONLY — do NOT auto-open any model!
+  // Initial load: fetch repository list, settings & verified user identity (and restore URL screen on refresh)
   useEffect(() => {
     bootstrapStudio();
   }, [bootstrapStudio]);
+
+  // Keep browser URL synchronized with current screen (model, tab, view mode, layer & inspector)
+  // so refreshing the page or sharing the link returns to the exact same screen.
+  useEffect(() => {
+    const isBlockedByAuth = Boolean(
+      currentUser && currentUser.auth_gate_enabled !== false && !currentUser.authenticated
+    );
+    if (!bootLoaded || isBlockedByAuth || typeof window === "undefined") return;
+
+    const params = new URLSearchParams();
+    if (activeProject?.id) {
+      params.set("model", activeProject.id);
+    }
+    if (activeTab !== "home") {
+      params.set("tab", activeTab);
+    }
+    if (activeProject?.id && activeTab === "erd") {
+      if (viewMode !== "physical") params.set("view", viewMode);
+      if (layerFilter !== "ALL") params.set("layer", layerFilter);
+      if (selectedEntity?.id) params.set("entity", selectedEntity.id);
+    }
+    const qs = params.toString();
+    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    if (nextUrl !== `${window.location.pathname}${window.location.search}`) {
+      window.history.replaceState(null, "", nextUrl);
+    }
+  }, [bootLoaded, currentUser, activeProject?.id, activeTab, viewMode, layerFilter, selectedEntity?.id]);
 
   const handleLogout = async () => {
     await api.logout().catch(() => {});
     setActiveProject(null);
     setSelectedEntity(null);
     setActiveTab("home");
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
     const me = await api.getMe().catch(() => null);
     setCurrentUser(me);
   };
