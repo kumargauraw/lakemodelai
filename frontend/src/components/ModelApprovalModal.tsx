@@ -141,7 +141,7 @@ export function ModelApprovalModal({
               Model Governance &amp; Peer Architect Review
             </h2>
             <p className="text-xs text-slate-400">
-              Models must be reviewed and approved by a peer architect/data modeler before Databricks deployment or Business Portal publishing.
+              Models must be reviewed and approved by a peer architect/data modeler before DDL deployment or Business Portal publishing.
             </p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">

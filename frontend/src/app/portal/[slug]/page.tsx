@@ -3,10 +3,11 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { Layers, FileSpreadsheet, FileText, Eye, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { FileSpreadsheet, FileText, Eye, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { ProjectDetail } from "@/lib/types";
 import { api } from "@/lib/api";
 import { ErdCanvas } from "@/components/ErdCanvas";
+import { LakeModelLogo } from "@/components/LakeModelLogo";
 
 export default function BusinessPortalPage() {
   const params = useParams();
@@ -43,9 +44,7 @@ export default function BusinessPortalPage() {
     <div className="flex h-screen flex-col bg-[#090d16] text-slate-100">
       <header className="flex items-center justify-between border-b border-slate-800 bg-[#0d1424] px-6 py-3.5">
         <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-sky-500">
-            <Layers className="h-4 w-4 text-white" />
-          </div>
+          <LakeModelLogo variant="portal" className="h-9 w-9 shrink-0 rounded-[9px] shadow-md shadow-emerald-500/20" />
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-sm font-bold text-white">{project.name}</h1>
@@ -75,7 +74,7 @@ export default function BusinessPortalPage() {
                 viewMode === "physical" ? "bg-indigo-600 text-white" : "text-slate-400"
               }`}
             >
-              Databricks (Physical)
+              Physical ({(project.target_platform || "databricks").toUpperCase()})
             </button>
           </div>
 

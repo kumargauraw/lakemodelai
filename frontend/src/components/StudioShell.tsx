@@ -39,6 +39,7 @@ import {
 import { AuthMe, Entity, LintReport, PresencePeer, ProjectDetail, ProjectSummary, WorkspaceSettings } from "@/lib/types";
 import { api } from "@/lib/api";
 import { AuthGate } from "./AuthGate";
+import { LakeModelLogo } from "./LakeModelLogo";
 import { ErdCanvas } from "./ErdCanvas";
 import { InspectorPanel } from "./InspectorPanel";
 import { AiArchitectModal } from "./AiArchitectModal";
@@ -453,14 +454,12 @@ export function StudioShell() {
             className="flex items-center gap-2 text-left hover:opacity-90 transition"
             title="Return to Model Repository Home"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-sky-500 shadow-lg shadow-indigo-500/30">
-              <Layers className="h-4 w-4 text-white" />
-            </div>
+            <LakeModelLogo className="h-9 w-9 shrink-0 shadow-lg shadow-indigo-500/25 rounded-[9px]" />
             <div>
               <div className="text-sm font-bold tracking-tight text-white leading-none">
                 LakeModel <span className="text-indigo-400">AI</span>
               </div>
-              <div className="text-[10px] text-slate-400">Databricks Medallion Modeler</div>
+              <div className="text-[10px] text-slate-400">Multi-Platform AI Data Modeler</div>
             </div>
           </button>
 

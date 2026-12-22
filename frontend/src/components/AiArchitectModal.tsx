@@ -80,7 +80,7 @@ export function AiArchitectModal({
   }, [promoteFrom, existingBronzeTables.length, existingSilverTables.length]);
 
   const [targetMode, setTargetMode] = useState<TargetMode>("new");
-  const [newModelName, setNewModelName] = useState("New Databricks Medallion Model");
+  const [newModelName, setNewModelName] = useState("New Lakehouse Medallion Model");
   const [targetPlatform, setTargetPlatform] = useState<string>("databricks");
   const [scenario, setScenario] = useState(
     "Azure Event Hub streaming JSON order events from OMS_CLOUD_US. Store unaltered payloads in Bronze Raw, hydrate with exact source definitions in Bronze Hydrate, build Silver business-requirement relational entities with corporate naming standards, and generate Gold Kimball Star Schema (Dims + Fact) with Unity Catalog Metric Views."

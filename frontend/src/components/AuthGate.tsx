@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import {
-  Layers,
   Mail,
   Phone,
   ShieldCheck,
@@ -19,6 +18,7 @@ import {
 } from "lucide-react";
 import { AuthMe, OtpRequestResponse } from "@/lib/types";
 import { api } from "@/lib/api";
+import { LakeModelLogo } from "./LakeModelLogo";
 
 interface AuthGateProps {
   authInfo: AuthMe | null;
@@ -123,10 +123,8 @@ export function AuthGate({ authInfo, onAuthenticated }: AuthGateProps) {
         {/* Left Brand & Value Proposition Panel */}
         <div className="lg:col-span-6 p-8 md:p-10 bg-gradient-to-br from-indigo-950/60 via-[#0d1424] to-slate-950 border-b lg:border-b-0 lg:border-r border-slate-800/80 flex flex-col justify-between space-y-8">
           <div className="space-y-6">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 shadow-lg shadow-indigo-500/30">
-                <Layers className="h-6 w-6 text-white" />
-              </div>
+            <div className="flex items-center gap-3.5">
+              <LakeModelLogo className="h-12 w-12 shrink-0 rounded-xl shadow-xl shadow-indigo-500/30" />
               <div>
                 <div className="text-xl font-bold tracking-tight text-white">
                   LakeModel <span className="text-indigo-400">AI</span>
