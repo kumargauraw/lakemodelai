@@ -99,7 +99,7 @@ export function ModelApprovalModal({
         type: "ok",
         text:
           decision === "APPROVED"
-            ? `Model APPROVED by ${actingPersona.name}! Databricks Dev deployment, CI/CD export, and Business Portal publishing are now unlocked.`
+            ? `Model APPROVED by ${actingPersona.name}! DDL deployment, CI/CD export, and Business Portal publishing are now unlocked.`
             : `Changes requested by ${actingPersona.name}. Model returned to DRAFT for the owner (${owner}) to update.`,
       });
     } catch (e: any) {
@@ -341,13 +341,13 @@ export function ModelApprovalModal({
               <div className="flex items-center justify-between">
                 <div className="font-semibold text-emerald-300 flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4" />
-                  Model Approved — Ready for Databricks Dev Deploy, CI/CD &amp; Business Portal
+                  Model Approved — Ready for DDL Deploy, CI/CD &amp; Business Portal
                 </div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <div className="flex items-center gap-3 text-[11px] text-emerald-200/80">
                   <span className="inline-flex items-center gap-1">
-                    <Rocket className="h-3.5 w-3.5" /> Databricks Deploy Unlocked
+                    <Rocket className="h-3.5 w-3.5" /> DDL &amp; Deploy Unlocked
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <ExternalLink className="h-3.5 w-3.5" /> Business Portal Published

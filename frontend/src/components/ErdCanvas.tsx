@@ -383,7 +383,7 @@ export function ErdCanvas({
             id: eid,
             source: mv.source_entity_id,
             target: `mv:${mv.id}`,
-            label: "UC Metric View",
+            label: "Metric View",
             type: "smoothstep",
             animated: true,
             style: { stroke: isHit ? "#fbbf24" : "#a78bfa", strokeWidth: isHit ? 3 : 2, opacity: dimmed ? 0.2 : 1 },

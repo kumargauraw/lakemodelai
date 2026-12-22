@@ -83,7 +83,7 @@ export function AiArchitectModal({
   const [newModelName, setNewModelName] = useState("New Lakehouse Medallion Model");
   const [targetPlatform, setTargetPlatform] = useState<string>("databricks");
   const [scenario, setScenario] = useState(
-    "Azure Event Hub streaming JSON order events from OMS_CLOUD_US. Store unaltered payloads in Bronze Raw, hydrate with exact source definitions in Bronze Hydrate, build Silver business-requirement relational entities with corporate naming standards, and generate Gold Kimball Star Schema (Dims + Fact) with Unity Catalog Metric Views."
+    "Azure Event Hub streaming JSON order events from OMS_CLOUD_US. Store unaltered payloads in Bronze Raw, hydrate with exact source definitions in Bronze Hydrate, build Silver business-requirement relational entities with corporate naming standards, and generate Gold Kimball Star Schema (Dims + Fact) with Semantic Metric Views."
   );
   const [sourceSystem, setSourceSystem] = useState("OMS_CLOUD_US");
   const [sourceFormat, setSourceFormat] = useState<SourceFormat>("JSON");
@@ -148,7 +148,7 @@ export function AiArchitectModal({
       setDomain("commerce");
       setSamplePayload(samples.eventhub_orders_json);
       setScenario(
-        "Streaming Azure Event Hub JSON order events (OrderPlaced) with nested customer profile, shipping address, and repeating orderLineItems. Generate Bronze Raw (VARIANT), Bronze Hydrate (source-faithful), Silver Relational (company standards + PK/FK), and Gold Kimball Star Schema + Unity Catalog Metric Views."
+        "Streaming Azure Event Hub JSON order events (OrderPlaced) with nested customer profile, shipping address, and repeating orderLineItems. Generate Bronze Raw (VARIANT/JSON), Bronze Hydrate (source-faithful), Silver Relational (company standards + PK/FK), and Gold Kimball Star Schema + Semantic Metric Views."
       );
     } else if (kind === "xml") {
       handleFormatChange("XML");
@@ -295,7 +295,7 @@ export function AiArchitectModal({
           setCreatedTableNames((res.summary as any).entity_names);
         }
         setResultMsg(
-          `Generated via ${res.engine_used}: ${res.summary.entities_created} tables, ${res.summary.relationships_created} PK/FKs, ${res.summary.mappings_created} S2T mappings, ${res.summary.metric_views_created} UC Metric Views.`
+          `Generated via ${res.engine_used}: ${res.summary.entities_created} tables, ${res.summary.relationships_created} PK/FKs, ${res.summary.mappings_created} S2T mappings, ${res.summary.metric_views_created} Semantic Metric Views.`
         );
       }
       await onGenerated(resolvedProjectId);
@@ -536,7 +536,7 @@ export function AiArchitectModal({
                       onChange={(e) => setPromoteMetricViews(e.target.checked)}
                       className="rounded border-slate-600 accent-violet-500"
                     />
-                    <span className="text-[11px] text-slate-200">UC Metric Views (Genie)</span>
+                    <span className="text-[11px] text-slate-200">Semantic Metric Views</span>
                   </label>
                 </div>
               </div>
@@ -730,7 +730,7 @@ export function AiArchitectModal({
               {isStructuredDirectBronze && (
                 <div className="rounded-lg border border-orange-500/35 bg-orange-950/20 px-3.5 py-2 text-[11px] text-orange-200">
                   <strong>Direct-to-Bronze Mode:</strong> Structured sources ({sourceFormat}) skip Bronze Raw staging and create{" "}
-                  <strong>Bronze</strong> tables directly preserving source column definitions &amp; Databricks Delta types.
+                  <strong>Bronze</strong> tables directly preserving source column definitions &amp; native target-platform types.
                 </div>
               )}
 
@@ -830,13 +830,13 @@ export function AiArchitectModal({
                       ["Bronze Hydrate (Source Names)", includeHydrate, setIncludeHydrate],
                       ["Silver Relational (Standards)", includeSilver, setIncludeSilver],
                       ["Gold Kimball Star Schema", includeGold, setIncludeGold],
-                      ["UC Metric Views (Genie)", includeMetricViews, setIncludeMetricViews],
+                      ["Semantic Metric Views", includeMetricViews, setIncludeMetricViews],
                     ]
                   : [
                       ["Bronze (Direct — Source Names)", includeHydrate, setIncludeHydrate],
                       ["Silver Relational (Standards)", includeSilver, setIncludeSilver],
                       ["Gold Kimball Star Schema", includeGold, setIncludeGold],
-                      ["UC Metric Views (Genie)", includeMetricViews, setIncludeMetricViews],
+                      ["Semantic Metric Views", includeMetricViews, setIncludeMetricViews],
                     ]
                 ).map(([label, checked, setter]: any) => (
                   <label

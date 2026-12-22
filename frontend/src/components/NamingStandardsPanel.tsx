@@ -647,14 +647,14 @@ export function NamingStandardsPanel({
               </div>
             </div>
 
-            {/* Class Words & Databricks Data Type Standards */}
+            {/* Class Words & Platform Data Type Standards */}
             <div className="rounded-xl border border-slate-800 bg-[#0d1424] flex flex-col overflow-hidden">
               <div className="border-b border-slate-800 px-4 py-3">
                 <h3 className="text-sm font-bold text-white">
-                  Class Word Suffixes & Databricks Type Standards
+                  Class Word Suffixes &amp; Platform Type Standards
                 </h3>
                 <p className="text-[11px] text-slate-400">
-                  Enforce standard suffixes (`_amt`, `_dt`, `_key`) and their mandated Delta Lake data types
+                  Enforce standard suffixes (`_amt`, `_dt`, `_key`) and their baseline data types (auto-adapted per target platform)
                 </p>
               </div>
 
@@ -726,7 +726,7 @@ export function NamingStandardsPanel({
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
                 <div>
                   <h3 className="text-sm font-bold text-white">
-                    Global Table & Field Naming Style (Applies Across All Databricks Layers)
+                    Global Table &amp; Field Naming Style (Applies Across All Platforms &amp; Layers)
                   </h3>
                   <p className="text-[11px] text-slate-400 mt-0.5">
                     Configure global casing (`lowercase` / `UPPERCASE`) and word-separation rules for Bronze vs. Silver & Gold. Changes require {minApprovals}-architect peer approval.
@@ -749,7 +749,7 @@ export function NamingStandardsPanel({
                     }
                     className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-mono text-white"
                   >
-                    <option value="lowercase">lowercase (Databricks default)</option>
+                    <option value="lowercase">lowercase (Lakehouse default)</option>
                     <option value="UPPERCASE">UPPERCASE (All tables & fields)</option>
                     <option value="preserve">Preserve Source Case (Bronze)</option>
                   </select>
@@ -904,7 +904,7 @@ export function NamingStandardsPanel({
                     onChange={(e) => updateModelingRule("bronze", "raw_payload_type", e.target.value)}
                     className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono text-white"
                   >
-                    <option value="VARIANT">VARIANT (Databricks Semi-Structured)</option>
+                    <option value="VARIANT">VARIANT (Semi-Structured · maps to JSON/JSONB)</option>
                     <option value="STRING">STRING (Raw UTF-8 Payload)</option>
                     <option value="BINARY">BINARY (Opaque Bytes)</option>
                   </select>
@@ -912,7 +912,7 @@ export function NamingStandardsPanel({
 
                 <div>
                   <label className="block text-[11px] text-slate-400 mb-1">
-                    Unity Catalog Template (Bronze)
+                    Catalog / Database Template (Bronze)
                   </label>
                   <input
                     value={draft.catalog_templates?.BRONZE_RAW || "{env}_bronze"}
@@ -961,7 +961,7 @@ export function NamingStandardsPanel({
                   <div>
                     <div className="font-semibold text-white">Enforce PK/FK RELY Constraints</div>
                     <div className="text-[10.5px] text-slate-400">
-                      Emit Unity Catalog NOT ENFORCED RELY keys for optimizer
+                      Emit NOT ENFORCED / RELY keys where supported by target dialect
                     </div>
                   </div>
                   <input
@@ -976,7 +976,7 @@ export function NamingStandardsPanel({
 
                 <div>
                   <label className="block text-[11px] text-slate-400 mb-1">
-                    Unity Catalog Template (Silver)
+                    Catalog / Database Template (Silver)
                   </label>
                   <input
                     value={draft.catalog_templates?.SILVER || "{env}_silver"}
@@ -992,7 +992,7 @@ export function NamingStandardsPanel({
 
                 <div>
                   <label className="block text-[11px] text-slate-400 mb-1">
-                    PII Auto-Detection Keywords (Auto-Tags Unity Catalog)
+                    PII Auto-Detection Keywords (Auto-Tags Columns &amp; Governance Metadata)
                   </label>
                   <div className="flex flex-wrap gap-1 mb-2">
                     {(modelingRules.silver?.pii_detection_keywords || []).map((kw: string) => (
@@ -1071,7 +1071,7 @@ export function NamingStandardsPanel({
 
                 <label className="flex items-center justify-between gap-2 rounded-lg bg-slate-900/70 p-2.5 cursor-pointer">
                   <div>
-                    <div className="font-semibold text-white">Require UC Metric Views for Facts</div>
+                    <div className="font-semibold text-white">Require Semantic Metric Views for Facts</div>
                     <div className="text-[10.5px] text-slate-400">
                       Generate governed Genie/AI-BI YAML Metric Views
                     </div>
@@ -1549,7 +1549,7 @@ export function NamingStandardsPanel({
                   rows={3}
                   value={crRationale}
                   onChange={(e) => setCrRationale(e.target.value)}
-                  placeholder="Explain why these naming or modeling rules should be adopted across Databricks domains..."
+                  placeholder="Explain why these naming or modeling rules should be adopted across enterprise data domains..."
                   className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white"
                 />
               </div>

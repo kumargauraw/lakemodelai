@@ -15,6 +15,7 @@ import {
   FileSpreadsheet,
   KeyRound,
   ArrowRightLeft,
+  Sliders,
 } from "lucide-react";
 
 interface GuideSection {
@@ -66,7 +67,7 @@ const GUIDE_SECTIONS: GuideSection[] = [
     badge: "Streaming AI",
     icon: <Sparkles className="h-4 w-4 text-violet-400" />,
     summary:
-      "Turn semi-structured Event Hub JSON or XML payloads plus plain-English requirements into Bronze Raw (VARIANT), Bronze Hydrate (source-faithful), Silver Relational, Gold Kimball Star Schema, S2T mappings, and UC Metric Views.",
+      "Turn semi-structured Event Hub JSON or XML payloads plus plain-English requirements into Bronze Raw (VARIANT/JSON), Bronze Hydrate (source-faithful), Silver Relational, Gold Kimball Star Schema, S2T mappings, and Semantic Metric Views.",
     steps: [
       "Click 'AI Medallion Modeler' in the top bar. If a model is already open, explicitly pick 'Create Brand-New Model' (safe default), 'Append to Open Model', or 'Replace Open Model' and select your Target Physical Platform.",
       "Pick 'Event Hub / File JSON' or 'Event Hub / File XML'—upload a file, paste your payload, or click the 'Event Hub JSON' / 'Shipment XML' Quick Sample buttons.",
@@ -132,13 +133,13 @@ const GUIDE_SECTIONS: GuideSection[] = [
     badge: "1-Peer Gate",
     icon: <GitBranch className="h-4 w-4 text-sky-400" />,
     summary:
-      "Every new model starts as DRAFT and must be approved by a different peer architect (separation of duties enforced server-side) before Databricks Deploy, CI/CD Export, and Business Portal publishing unlock.",
+      "Every new model starts as DRAFT and must be approved by a different peer architect (separation of duties enforced server-side) before DDL Deploy, CI/CD Export, and Business Portal publishing unlock.",
     steps: [
       "Step 1 — Submit as Model Owner: Open your DRAFT model, click the status pill ('DRAFT · Review') in the top header bar, review the readiness summary (tables, PK/FKs, S2T rules, Naming Compliance %, and strict platform datatype validity), add notes, and click 'Submit for Peer Review' (DRAFT → IN_REVIEW).",
       "Step 2 — Why You Cannot Self-Approve: When signed in with a verified Email/Phone OTP account (or SSO), the backend strictly enforces your real logged-in session identity (`Signed in as: Your Name [VERIFIED]`). The model owner is always blocked from approving their own model (HTTP 403).",
       "Step 3 — Approve as a Peer Architect (Real Multi-User / Team Test): Have a colleague sign into LakeModel AI with their own Email/Phone OTP account—OR if testing alone, open an Incognito/Private browser window (or click Sign Out), register a second architect account (e.g., `peer@company.com`), open the same `IN_REVIEW` model, click 'IN_REVIEW · Review', and click 'Approve Model for Deploy & Publish' (or 'Request Changes').",
       "Step 4 — Solo Demo Alternative: To test peer approval from a single window without switching accounts, add `DEMO_PERSONA_SWITCHER=true` to `backend/.env` and restart the backend. The 'Acting As' dropdown will unlock so you can switch to another architect persona locally.",
-      "Step 5 — Unlocked Deliverables: As soon as the peer approves, an immutable version snapshot is captured automatically and Databricks Dev Deploy, CI/CD Pack download, and the Business User Portal unlock immediately (and update live via SSE in the owner's browser!).",
+      "Step 5 — Unlocked Deliverables: As soon as the peer approves, an immutable version snapshot is captured automatically and DDL Deploy, CI/CD Pack download, and the Business User Portal unlock immediately (and update live via SSE in the owner's browser!).",
     ],
     proTip:
       "Need to revise an APPROVED model later? Open the Review modal and click 'Create New Draft Revision' to bump v1.0.0 → v1.1.0 cleanly without breaking the approved baseline snapshot.",
@@ -158,16 +159,33 @@ const GUIDE_SECTIONS: GuideSection[] = [
     ],
   },
   {
+    id: "config-setup",
+    title: "9. Configuration & Setup Guide (Smart Demo Mode, BYO-LLM & Platform Connections)",
+    badge: "Setup Guide",
+    icon: <Sliders className="h-4 w-4 text-sky-400" />,
+    summary:
+      "Understand what Smart Demo Mode does, when to connect a BYO-LLM key (and when you don't need one at all), and how all 5 supported data platforms connect for modeling, DDL, and deployment.",
+    steps: [
+      "What Is Smart Demo Mode? The default built-in deterministic rules & schema-inference engine. It requires NO API key and costs $0 in tokens—ideal for testing Bronze/Silver/Gold Medallion generation, Co-Architect surgical edits, and metadata enrichment immediately.",
+      "When You DO Want a BYO-LLM Provider: Configure a key under Settings (⚙) → 'BYO-LLM AI Provider' when you want frontier-model reasoning inside the Web Studio UI (complex domain modeling narratives in AI Medallion Modeler, open-ended Co-Architect edits, or richer 1-click Auto-Document descriptions).",
+      "When BYO-LLM Is NOT Needed: (1) Whenever you drive LakeModel AI from ChatGPT Desktop, Codex, Claude Code, VS Code Copilot, Cursor, or Antigravity via MCP—your external AI client uses its OWN LLM and calls LakeModel AI's deterministic tools at zero backend cost. (2) All deterministic core features—Bronze JSON/XML/CSV/SQL/Parquet parsing, Erwin XML import, strict datatype validation, Retarget/Clone, Complete Compare, multi-platform DDL, dbt/DBML/ODCS exports, Excel S2T, and Word Docs—never consume LLM tokens.",
+      "BYO-LLM Provider Setup Fields: Open Settings (⚙) → 'BYO-LLM AI Provider', pick a provider, fill the fields below, click 'Test LLM Connection' to verify, then click 'Save Settings':\n• OpenRouter (easiest multi-model option): Pick a 1-click preset (e.g., `deepseek/deepseek-chat`, `google/gemini-2.5-flash`, `anthropic/claude-sonnet-4`), paste your OpenRouter API Key (Base URL auto-fills `https://openrouter.ai/api/v1`).\n• OpenAI: Set Model (`gpt-4.1` or `gpt-4o`) + OpenAI API Key.\n• Anthropic: Set Model (`claude-sonnet-4-20250514`) + Anthropic API Key.\n• Google Gemini: Set Model (`gemini-2.5-flash`) + Google AI Studio API Key.\n• Azure AI Foundry: Enter your Deployment Name, API Key, Foundry Base Endpoint URL (`https://<resource>.openai.azure.com`), and Azure API Version.\n• Databricks Foundation Models: Enter your serving model name (e.g., `databricks-meta-llama-3-3-70b-instruct`), Workspace URL, and PAT/OAuth token.\n• Custom OpenAI-Compatible (Ollama / vLLM / LiteLLM): Enter Model Name, Base URL (e.g., `http://localhost:11434/v1`), and optional API key.",
+      "Platform Connections (All 5 Engines): Open Settings (⚙) → 'Platform Connections':\n• Databricks Unity Catalog: Leave in 'Dev Sandbox Simulator' for safe demos, or switch to 'Live Databricks Workspace' and enter Workspace URL + SQL Warehouse ID + scoped PAT/OAuth Token to unlock live Dev DDL execution, live Unity Catalog reverse-engineering, and live catalog drift detection.\n• Snowflake, Google BigQuery, Apache Iceberg & PostgreSQL: Require ZERO live credentials—strict native physical datatypes, 1-click Retarget/Clone, Complete Compare `ALTER TABLE` migrations, `sqlglot`-verified DDL, CI/CD Zip Packs, and `.sql` (`GET_DDL` / `pg_dump -s`) reverse-engineering work immediately out of the box.",
+    ],
+    proTip:
+      "Fastest zero-cost power workflow: Keep Web Studio on Smart Demo Mode (no backend API key required) and connect ChatGPT Desktop, Claude Code, or Cursor to the MCP Server—your AI client supplies the intelligence while LakeModel AI enforces naming standards, strict platform types, and live ERD rendering.",
+  },
+  {
     id: "mcp-llm",
-    title: "9. ChatGPT & IDE Integration (16-Tool MCP Server) & BYO-LLM",
-    badge: "IDE & AI",
+    title: "10. ChatGPT & IDE Integration (16-Tool MCP Server)",
+    badge: "IDE & MCP",
     icon: <Cpu className="h-4 w-4 text-cyan-400" />,
     summary:
       "Connect ChatGPT Desktop, Codex, Claude Code, VS Code / GitHub Copilot, Cursor, or Antigravity to LakeModel AI's 16 governed MCP tools—speak naturally in plain English with zero backend LLM cost while watching the Studio ERD update live via SSE.",
     steps: [
-      "Click Settings (⚙) → 'BYO-LLM Provider' to configure the web Studio's LLM (Smart Demo Mode, OpenRouter, OpenAI, Anthropic, Gemini, Azure AI Foundry, or Databricks Foundation Models).",
-      "Click Settings (⚙) → 'MCP Server' to copy ready-to-paste configs for Claude Code/Antigravity, VS Code Copilot, Cursor, and your private ChatGPT/Codex connector URL.",
-      "Conversational Modeling (Zero Jargon): Simply attach a JSON/XML/CSV/SQL file in ChatGPT or your IDE and say 'Build a new Bronze, Silver, and Gold model following our company naming standards.' Your AI client reads your active standards, designs the model using its own LLM, and updates LakeModel AI live over SSE.",
+      "Open Settings (⚙) → 'MCP Server (ChatGPT / Claude / IDEs)' to copy the live MCP endpoint URL (`/api/mcp`) and ready-to-paste JSON snippets for Claude Code / Antigravity, VS Code Copilot, Cursor, and ChatGPT Desktop.",
+      "Conversational Modeling (Zero Jargon): Simply attach a JSON/XML/CSV/SQL file in ChatGPT or your IDE and say 'Build a new Snowflake (or Databricks) Bronze, Silver, and Gold model following our company naming standards.' Your AI client reads your active standards, designs the model using its own LLM, and updates LakeModel AI live over SSE.",
+      "Multi-Platform Retargeting via MCP: Ask your AI client 'Clone this model to Snowflake and generate Snowflake DDL'—it invokes `retarget_model_platform` and `generate_ddl` automatically with full datatype validation.",
       "Server-Side Guardrails: MCP strictly enforces Corporate Naming Standards, Target Platform native datatypes (blocking invalid types with exact suggestions), and APPROVED model locks—and requires human peer architects in Studio to approve models or run live deployments.",
     ],
   },
@@ -412,7 +430,7 @@ export function UserGuideContent({
                             <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-600/30 border border-indigo-400/40 text-[10.5px] font-bold text-indigo-200 mt-0.5">
                               {i + 1}
                             </span>
-                            <span>{step}</span>
+                            <span className="whitespace-pre-line">{step}</span>
                           </li>
                         ))}
                       </ol>

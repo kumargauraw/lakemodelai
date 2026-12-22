@@ -115,10 +115,10 @@ export function SettingsModal({ settings, onClose, onSaved }: SettingsModalProps
         <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4 bg-slate-900">
           <div>
             <h2 className="text-base font-bold text-white">
-              Workspace Settings — BYO-LLM, Databricks Dev & MCP Server
+              Workspace Settings — BYO-LLM, Platform Connections &amp; MCP Server
             </h2>
             <p className="text-xs text-slate-400">
-              Configure any LLM provider (OpenAI, Anthropic, Gemini, Azure AI Foundry, Databricks), Databricks Dev, and IDE MCP connections.
+              Configure Smart Demo Mode or BYO-LLM providers, multi-platform deployment connections, and ChatGPT / IDE MCP integration.
             </p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
@@ -129,8 +129,8 @@ export function SettingsModal({ settings, onClose, onSaved }: SettingsModalProps
         <div className="flex border-b border-slate-800 px-6 bg-slate-950/50 gap-1">
           {[
             ["llm", "BYO-LLM AI Provider", Cpu],
-            ["databricks", "Databricks Dev Connection", Database],
-            ["mcp", "MCP Server (VS Code / Claude / Antigravity)", Plug],
+            ["databricks", "Platform Connections", Database],
+            ["mcp", "MCP Server (ChatGPT / Claude / IDEs)", Plug],
           ].map(([key, label, Icon]: any) => (
             <button
               key={key}
@@ -301,18 +301,34 @@ export function SettingsModal({ settings, onClose, onSaved }: SettingsModalProps
                 </div>
               )}
 
-              <div className="rounded-xl border border-indigo-500/30 bg-indigo-950/25 p-3.5 text-[11.5px] text-indigo-200 space-y-2">
-                <div>
-                  <strong>Powered by this BYO-LLM Provider:</strong>
+              <div className="rounded-xl border border-indigo-500/30 bg-indigo-950/25 p-3.5 text-[11.5px] text-indigo-200 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong>Smart Demo Mode vs. BYO-LLM — When Is an API Key Needed?</strong>
+                  <span className="rounded-full bg-emerald-500/15 border border-emerald-400/30 px-2 py-0.5 text-[10px] text-emerald-300 font-semibold">
+                    Zero Key Required for MCP &amp; Core Modeling
+                  </span>
                 </div>
-                <ul className="grid grid-cols-1 md:grid-cols-2 gap-1 text-[11px] text-slate-300">
-                  <li>• <strong>AI Medallion Modeler</strong> (Silver, Gold Kimball & Metric Views)</li>
-                  <li>• <strong>Co-Architect Chat &amp; Surgical Editor</strong> (UI + IDE MCP edits)</li>
-                  <li>• <strong>AI Auto-Document & PII Enrich</strong> (Inspector 1-click metadata)</li>
-                  <li>• <strong>MCP IDE Automation</strong> (Create, Medallion Model &amp; Surgical Edit)</li>
-                </ul>
-                <div className="text-[10.5px] text-indigo-300/80 pt-1 border-t border-indigo-500/20">
-                  Every LLM output is deterministically checked by the Corporate Naming Standards Engine; Bronze parsing, Erwin XML import, DDL, Excel S2T & Word exports run deterministically with zero token cost.
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-[11px] text-slate-300">
+                  <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5 space-y-1">
+                    <div className="font-semibold text-indigo-200">Uses This Web Studio Provider:</div>
+                    <ul className="space-y-0.5 text-slate-300">
+                      <li>• <strong>AI Medallion Modeler</strong> (Silver, Gold Kimball &amp; Metric Views)</li>
+                      <li>• <strong>Co-Architect Chat &amp; Surgical Editor</strong> (in-browser prompts)</li>
+                      <li>• <strong>AI Auto-Document &amp; PII Enrich</strong> (Inspector 1-click metadata)</li>
+                    </ul>
+                    <div className="text-[10px] text-slate-400 pt-1">
+                      <strong>Smart Demo Mode</strong> runs a deterministic built-in engine (no key, zero cost). Add a BYO-LLM key when you want richer frontier-model reasoning inside the web UI.
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-emerald-500/25 bg-emerald-950/15 p-2.5 space-y-1">
+                    <div className="font-semibold text-emerald-300">No Backend LLM Key Needed For:</div>
+                    <ul className="space-y-0.5 text-slate-300">
+                      <li>• <strong>ChatGPT / Claude / Cursor / Antigravity MCP</strong> (uses your AI client&apos;s own LLM!)</li>
+                      <li>• <strong>Bronze JSON / XML / CSV / SQL / Parquet</strong> schema parsing</li>
+                      <li>• <strong>Erwin XML Import, Strict Platform Types &amp; Retarget/Clone</strong></li>
+                      <li>• <strong>Complete Compare, Multi-Platform DDL, Excel S2T &amp; Word Docs</strong></li>
+                    </ul>
+                  </div>
                 </div>
               </div>
             </div>
@@ -320,64 +336,106 @@ export function SettingsModal({ settings, onClose, onSaved }: SettingsModalProps
 
           {tab === "databricks" && (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">Default Execution Mode</label>
-                  <select
-                    value={dbxMode}
-                    onChange={(e) => setDbxMode(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
-                  >
-                    <option value="sandbox">Dev Sandbox Simulator (Safe for Demos)</option>
-                    <option value="live">Live Databricks Workspace (SQL Warehouse API)</option>
-                  </select>
+              {/* Multi-Platform Support & Connection Matrix */}
+              <div className="rounded-xl border border-slate-700/80 bg-slate-900/70 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-semibold text-white text-xs">
+                    Supported Data Platforms &amp; Connection Modes
+                  </div>
+                  <span className="rounded-full border border-sky-400/35 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-300">
+                    5 Native Engines Supported
+                  </span>
                 </div>
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">Default Target Environment</label>
-                  <input
-                    value={dbxEnv}
-                    onChange={(e) => setDbxEnv(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-white"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                  <div className="rounded-lg border border-orange-500/30 bg-orange-950/15 p-2.5 space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-orange-200">Databricks Unity Catalog</span>
+                      <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9.5px] font-semibold text-emerald-300">
+                        Live API + DDL
+                      </span>
+                    </div>
+                    <p className="text-[10.5px] text-slate-300 leading-relaxed">
+                      Full native modeling, DDL/CI-CD packs, plus optional <strong>live SQL Warehouse execution</strong>, Unity Catalog reverse-engineering &amp; live schema drift (configure below).
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-sky-500/30 bg-sky-950/15 p-2.5 space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-sky-200">Snowflake · BigQuery · Iceberg · PostgreSQL</span>
+                      <span className="rounded bg-sky-500/20 px-1.5 py-0.5 text-[9.5px] font-semibold text-sky-200">
+                        Credential-Free
+                      </span>
+                    </div>
+                    <p className="text-[10.5px] text-slate-300 leading-relaxed">
+                      No credentials required: strict native datatype enforcement, 1-click Retarget/Clone, Complete Compare <code>ALTER TABLE</code> diffs, <code>sqlglot</code>-verified DDL &amp; CI/CD packs, plus <code>.sql</code> (<code>GET_DDL</code>/<code>pg_dump</code>) import.
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] text-slate-400 mb-1">Databricks Workspace URL</label>
-                <input
-                  value={dbxHost}
-                  onChange={(e) => setDbxHost(e.target.value)}
-                  placeholder="https://adb-1234567890123456.7.azuredatabricks.net"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-white"
-                />
-              </div>
+              {/* Optional Databricks Live Dev SQL Warehouse Connection */}
+              <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-4 space-y-3.5">
+                <div className="text-xs font-semibold text-slate-200">
+                  Databricks Dev SQL Warehouse Connection <span className="text-[11px] font-normal text-slate-400">(Optional — leave in Sandbox Simulator for zero-setup demos)</span>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Default Execution Mode</label>
+                    <select
+                      value={dbxMode}
+                      onChange={(e) => setDbxMode(e.target.value)}
+                      className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                    >
+                      <option value="sandbox">Dev Sandbox Simulator (Safe for Demos)</option>
+                      <option value="live">Live Databricks Workspace (SQL Warehouse API)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Default Target Environment</label>
+                    <input
+                      value={dbxEnv}
+                      onChange={(e) => setDbxEnv(e.target.value)}
+                      className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-white"
+                    />
+                  </div>
+                </div>
 
-              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">SQL Warehouse ID</label>
+                  <label className="block text-[11px] text-slate-400 mb-1">Databricks Workspace URL</label>
                   <input
-                    value={dbxWarehouse}
-                    onChange={(e) => setDbxWarehouse(e.target.value)}
-                    placeholder="e.g., 8a1b2c3d4e5f6789"
+                    value={dbxHost}
+                    onChange={(e) => setDbxHost(e.target.value)}
+                    placeholder="https://adb-1234567890123456.7.azuredatabricks.net"
                     className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-white"
                   />
                 </div>
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">
-                    User PAT / OAuth Token {settings.databricks_token_set && <span className="text-emerald-400">(Saved)</span>}
-                  </label>
-                  <input
-                    type="password"
-                    value={dbxToken}
-                    onChange={(e) => setDbxToken(e.target.value)}
-                    placeholder="dapi..."
-                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-white"
-                  />
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">SQL Warehouse ID</label>
+                    <input
+                      value={dbxWarehouse}
+                      onChange={(e) => setDbxWarehouse(e.target.value)}
+                      placeholder="e.g., 8a1b2c3d4e5f6789"
+                      className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      User PAT / OAuth Token {settings.databricks_token_set && <span className="text-emerald-400">(Saved)</span>}
+                    </label>
+                    <input
+                      type="password"
+                      value={dbxToken}
+                      onChange={(e) => setDbxToken(e.target.value)}
+                      placeholder="dapi..."
+                      className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-white"
+                    />
+                  </div>
                 </div>
+                <p className="text-[11px] text-slate-400">
+                  Direct Databricks execution uses the architect&apos;s scoped token so Unity Catalog RBAC is strictly enforced. QA, Pre-Prod &amp; Prod across all 5 platforms promote via exported CI/CD migration packs.
+                </p>
               </div>
-              <p className="text-[11px] text-slate-400">
-                Direct execution uses the logged-in architect&apos;s scoped Databricks token so Unity Catalog RBAC is strictly enforced. QA, Pre-Prod & Prod promote via exported CI/CD migration packs.
-              </p>
             </div>
           )}
 

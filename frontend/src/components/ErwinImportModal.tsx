@@ -33,7 +33,7 @@ export function ErwinImportModal({
       const created = await api.createProject({
         name: newModelName.trim() || fallbackName,
         domain: schemaName || "erwin_migrated",
-        description: "Migrated from Erwin Data Modeler XML into Databricks Delta Lake.",
+        description: "Migrated from Erwin Data Modeler XML into a governed multi-platform Lakehouse model.",
       });
       return created.id;
     }
@@ -86,7 +86,7 @@ export function ErwinImportModal({
               Import Legacy Erwin Data Modeler XML
             </h2>
             <p className="text-xs text-slate-400">
-              Migrate Erwin Logical & Physical entities, PK/FKs, comments & UDPs directly into Databricks Delta Lake models.
+              Migrate Erwin Logical &amp; Physical entities, PK/FKs, comments &amp; UDPs into a governed Lakehouse model (retargetable across Databricks, Snowflake, BigQuery, Iceberg &amp; PostgreSQL).
             </p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
@@ -171,7 +171,7 @@ export function ErwinImportModal({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] text-slate-400 mb-1">Unity Catalog</label>
+              <label className="block text-[11px] text-slate-400 mb-1">Catalog / Database</label>
               <input
                 value={catalogName}
                 onChange={(e) => setCatalogName(e.target.value)}
@@ -212,7 +212,7 @@ export function ErwinImportModal({
             <div className="rounded-xl border border-slate-700 bg-slate-900/90 p-4 space-y-3">
               <div className="flex items-center gap-2 text-emerald-300 font-semibold">
                 <CheckCircle2 className="h-4 w-4" />
-                Imported Erwin Model: {report.erwin_model_name} ({report.source_db} → Databricks Delta)
+                Imported Erwin Model: {report.erwin_model_name} ({report.source_db} → Lakehouse Model)
               </div>
               <div className="grid grid-cols-4 gap-2 text-center">
                 {[
@@ -230,7 +230,7 @@ export function ErwinImportModal({
               {report.type_conversions?.length > 0 && (
                 <div>
                   <div className="text-[11px] font-semibold text-slate-300 mb-1.5">
-                    Automatic Legacy → Databricks Delta Type Conversions (sample):
+                    Automatic Legacy → Standardized Type Conversions (sample):
                   </div>
                   <div className="max-h-36 overflow-y-auto space-y-1 font-mono text-[11px]">
                     {report.type_conversions.slice(0, 8).map((c: any, idx: number) => (

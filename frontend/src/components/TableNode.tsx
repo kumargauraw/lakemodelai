@@ -258,10 +258,10 @@ export function MetricViewNode({
       <div className="rounded-t-[11px] bg-violet-950/90 px-3 py-2.5 border-b border-violet-700/50">
         <div className="flex items-center justify-between mb-1">
           <span className="inline-flex items-center gap-1 rounded bg-violet-500/20 border border-violet-400/40 px-1.5 py-0.5 text-[10px] font-semibold text-violet-200">
-            <BarChart3 className="h-2.5 w-2.5" /> UC METRIC VIEW
+            <BarChart3 className="h-2.5 w-2.5" /> METRIC VIEW
           </span>
           <span className="inline-flex items-center gap-1 text-[9.5px] text-emerald-300 font-medium">
-            <Sparkles className="h-2.5 w-2.5" /> Genie Ready
+            <Sparkles className="h-2.5 w-2.5" /> Semantic Ready
           </span>
         </div>
         <div className="truncate text-sm font-bold text-violet-50">

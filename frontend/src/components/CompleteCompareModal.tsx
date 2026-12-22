@@ -39,7 +39,7 @@ export function CompleteCompareModal({ project, onClose, onRestored }: CompleteC
   const [snapshots, setSnapshots] = useState<ModelSnapshot[]>([]);
   const [baseSnapId, setBaseSnapId] = useState<string>("");
   const [targetSnapId, setTargetSnapId] = useState<string>("current");
-  const [dialect, setDialect] = useState<string>("databricks");
+  const [dialect, setDialect] = useState<string>((project.target_platform || "databricks").toLowerCase());
   const [targetEnv, setTargetEnv] = useState<string>("dev");
   const [diffResult, setDiffResult] = useState<CompleteCompareResult | null>(null);
   const [loading, setLoading] = useState(false);
