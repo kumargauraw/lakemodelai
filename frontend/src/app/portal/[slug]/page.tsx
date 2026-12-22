@@ -1,0 +1,126 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import Link from "next/link";
+import { Layers, FileSpreadsheet, FileText, Eye, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { ProjectDetail } from "@/lib/types";
+import { api } from "@/lib/api";
+import { ErdCanvas } from "@/components/ErdCanvas";
+
+export default function BusinessPortalPage() {
+  const params = useParams();
+  const slug = String(params?.slug || "");
+  const [project, setProject] = useState<ProjectDetail | null>(null);
+  const [viewMode, setViewMode] = useState<"logical" | "physical">("logical");
+  const [layerFilter, setLayerFilter] = useState<string>("ALL");
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!slug) return;
+    api
+      .getPortal(slug)
+      .then(setProject)
+      .catch((e) => setError(e.message || "Portal not found"));
+  }, [slug]);
+
+  if (error) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#090d16] text-rose-300 text-sm">
+        {error}
+      </div>
+    );
+  }
+  if (!project) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#090d16] text-slate-400 text-sm">
+        Loading Published Enterprise Data Model Portal...
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-screen flex-col bg-[#090d16] text-slate-100">
+      <header className="flex items-center justify-between border-b border-slate-800 bg-[#0d1424] px-6 py-3.5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-sky-500">
+            <Layers className="h-4 w-4 text-white" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-sm font-bold text-white">{project.name}</h1>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                <CheckCircle2 className="h-3 w-3" /> Published Business Portal · {project.version_tag}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400 max-w-2xl truncate">
+              {project.description}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="flex items-center rounded-lg border border-slate-800 bg-slate-900 p-0.5 text-[11px]">
+            <button
+              onClick={() => setViewMode("logical")}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium ${
+                viewMode === "logical" ? "bg-indigo-600 text-white" : "text-slate-400"
+              }`}
+            >
+              <Eye className="h-3 w-3" /> Business (Logical)
+            </button>
+            <button
+              onClick={() => setViewMode("physical")}
+              className={`rounded-md px-2.5 py-1 font-medium ${
+                viewMode === "physical" ? "bg-indigo-600 text-white" : "text-slate-400"
+              }`}
+            >
+              Databricks (Physical)
+            </button>
+          </div>
+
+          <select
+            value={layerFilter}
+            onChange={(e) => setLayerFilter(e.target.value)}
+            className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+          >
+            <option value="ALL">All Medallion Layers</option>
+            <option value="GOLD">Gold Presentation & Metric Views</option>
+            <option value="SILVER">Silver Relational</option>
+            <option value="BRONZE">Bronze Raw & Hydrate</option>
+          </select>
+
+          <a
+            href={api.excelS2tUrl(project.id)}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 hover:border-emerald-400"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-400" /> S2T Excel
+          </a>
+          <a
+            href={api.wordArchUrl(project.id)}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 hover:border-sky-400"
+          >
+            <FileText className="h-3.5 w-3.5 text-sky-400" /> Arch Word Doc
+          </a>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Architect Studio
+          </Link>
+        </div>
+      </header>
+
+      <div className="flex-1 overflow-hidden">
+        <ErdCanvas
+          project={project}
+          viewMode={viewMode}
+          layerFilter={layerFilter}
+          showLineageEdges={true}
+          lintReport={null}
+          readOnly={true}
+        />
+      </div>
+    </div>
+  );
+}

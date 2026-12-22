@@ -1,0 +1,13 @@
+# LakeModel AI — Automatic HTTPS Reverse Proxy (Caddy)
+# Replace domain below if using a different backend subdomain.
+# Caddy automatically provisions & renews Let's Encrypt TLS certificates
+# and streams Server-Sent Events (SSE) with zero buffering.
+
+api.lakemodelai.kwwlabs.dev {
+    encode gzip
+    reverse_proxy 127.0.0.1:8000 {
+        flush_interval -1
+        header_up X-Forwarded-Proto https
+        header_up X-Forwarded-Host {host}
+    }
+}

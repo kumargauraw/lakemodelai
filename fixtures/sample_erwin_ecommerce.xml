@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ERwin FileVersion="12.5" Format="BMT">
+  <Model id="{A1B2C3D4-0001-4000-8000-000000000001}" Name="Enterprise_Customer_Billing_Mart">
+    <ModelProps>
+      <Name>Enterprise_Customer_Billing_Mart</Name>
+      <Author>Enterprise Data Architecture</Author>
+      <Definition>Legacy Erwin Mart Model covering Customer Master, Billing Accounts, Invoices, and Payment Transactions migrated from Oracle/SQL Server.</Definition>
+      <Target_Server>Oracle</Target_Server>
+    </ModelProps>
+    <Entity_Groups>
+      <Entity id="{E1001}" Name="Customer Master">
+        <EntityProps>
+          <Name>Customer Master</Name>
+          <Physical_Name>CUST_MSTR</Physical_Name>
+          <Comment>Core enterprise customer party master record across retail and commercial segments.</Comment>
+          <Subject_Area>Customer Domain</Subject_Area>
+        </EntityProps>
+        <Attribute_Groups>
+          <Attribute id="{A1001}" Name="Customer Identifier">
+            <AttributeProps>
+              <Name>Customer Identifier</Name>
+              <Physical_Name>CUST_ID</Physical_Name>
+              <Datatype>NUMBER(18)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Type>PK</Type>
+              <Comment>Unique surrogate identifier for an enterprise customer.</Comment>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A1002}" Name="Customer Account Number">
+            <AttributeProps>
+              <Name>Customer Account Number</Name>
+              <Physical_Name>CUST_ACCT_NUM</Physical_Name>
+              <Datatype>VARCHAR2(40)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Comment>Natural customer account reference assigned by CRM.</Comment>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A1003}" Name="Customer Full Name">
+            <AttributeProps>
+              <Name>Customer Full Name</Name>
+              <Physical_Name>CUST_FULL_NM</Physical_Name>
+              <Datatype>VARCHAR2(200)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Comment>Full legal or display name of the customer.</Comment>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A1004}" Name="Customer Email Address">
+            <AttributeProps>
+              <Name>Customer Email Address</Name>
+              <Physical_Name>CUST_EMAIL_ADDR</Physical_Name>
+              <Datatype>VARCHAR2(255)</Datatype>
+              <Null_Option>NULL</Null_Option>
+              <Comment>Primary email address (PII - Confidential).</Comment>
+              <UDP_PII>true</UDP_PII>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A1005}" Name="Segment Code">
+            <AttributeProps>
+              <Name>Segment Code</Name>
+              <Physical_Name>SEG_CD</Physical_Name>
+              <Datatype>VARCHAR2(20)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Comment>Business segment classification (RETAIL, SMB, ENTERPRISE).</Comment>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A1006}" Name="Active Indicator">
+            <AttributeProps>
+              <Name>Active Indicator</Name>
+              <Physical_Name>ACTV_IND</Physical_Name>
+              <Datatype>CHAR(1)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Comment>Indicates whether the customer profile is currently active.</Comment>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A1007}" Name="Effective Start Timestamp">
+            <AttributeProps>
+              <Name>Effective Start Timestamp</Name>
+              <Physical_Name>EFF_STRT_TS</Physical_Name>
+              <Datatype>TIMESTAMP(6)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Comment>Record effective start timestamp in UTC.</Comment>
+            </AttributeProps>
+          </Attribute>
+        </Attribute_Groups>
+      </Entity>
+
+      <Entity id="{E1002}" Name="Billing Account">
+        <EntityProps>
+          <Name>Billing Account</Name>
+          <Physical_Name>BILL_ACCT</Physical_Name>
+          <Comment>Financial billing account linked to a customer for invoicing and collections.</Comment>
+          <Subject_Area>Billing Domain</Subject_Area>
+        </EntityProps>
+        <Attribute_Groups>
+          <Attribute id="{A2001}" Name="Billing Account Identifier">
+            <AttributeProps>
+              <Name>Billing Account Identifier</Name>
+              <Physical_Name>BILL_ACCT_ID</Physical_Name>
+              <Datatype>NUMBER(18)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Type>PK</Type>
+              <Comment>Primary surrogate key for the billing account.</Comment>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A2002}" Name="Customer Identifier">
+            <AttributeProps>
+              <Name>Customer Identifier</Name>
+              <Physical_Name>CUST_ID</Physical_Name>
+              <Datatype>NUMBER(18)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Type>FK</Type>
+              <Comment>Foreign key referencing Customer Master.</Comment>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A2003}" Name="Account Status Code">
+            <AttributeProps>
+              <Name>Account Status Code</Name>
+              <Physical_Name>ACCT_STAT_CD</Physical_Name>
+              <Datatype>VARCHAR2(30)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Comment>Current lifecycle status (OPEN, SUSPENDED, CLOSED).</Comment>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A2004}" Name="Currency Code">
+            <AttributeProps>
+              <Name>Currency Code</Name>
+              <Physical_Name>CURR_CD</Physical_Name>
+              <Datatype>CHAR(3)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Comment>ISO 4217 3-character currency code.</Comment>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A2005}" Name="Credit Limit Amount">
+            <AttributeProps>
+              <Name>Credit Limit Amount</Name>
+              <Physical_Name>CRDT_LMT_AMT</Physical_Name>
+              <Datatype>NUMBER(18,2)</Datatype>
+              <Null_Option>NULL</Null_Option>
+              <Comment>Approved credit limit for the billing account.</Comment>
+            </AttributeProps>
+          </Attribute>
+        </Attribute_Groups>
+      </Entity>
+
+      <Entity id="{E1003}" Name="Customer Invoice">
+        <EntityProps>
+          <Name>Customer Invoice</Name>
+          <Physical_Name>CUST_INVC</Physical_Name>
+          <Comment>Monthly or event-driven invoice issued against a customer billing account.</Comment>
+          <Subject_Area>Billing Domain</Subject_Area>
+        </EntityProps>
+        <Attribute_Groups>
+          <Attribute id="{A3001}" Name="Invoice Identifier">
+            <AttributeProps>
+              <Name>Invoice Identifier</Name>
+              <Physical_Name>INVC_ID</Physical_Name>
+              <Datatype>NUMBER(18)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Type>PK</Type>
+              <Comment>Unique invoice identifier.</Comment>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A3002}" Name="Billing Account Identifier">
+            <AttributeProps>
+              <Name>Billing Account Identifier</Name>
+              <Physical_Name>BILL_ACCT_ID</Physical_Name>
+              <Datatype>NUMBER(18)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Type>FK</Type>
+              <Comment>Foreign key referencing Billing Account.</Comment>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A3003}" Name="Invoice Date">
+            <AttributeProps>
+              <Name>Invoice Date</Name>
+              <Physical_Name>INVC_DT</Physical_Name>
+              <Datatype>DATE</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Comment>Calendar date when invoice was generated.</Comment>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A3004}" Name="Due Date">
+            <AttributeProps>
+              <Name>Due Date</Name>
+              <Physical_Name>DUE_DT</Physical_Name>
+              <Datatype>DATE</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Comment>Payment due date.</Comment>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A3005}" Name="Invoice Total Amount">
+            <AttributeProps>
+              <Name>Invoice Total Amount</Name>
+              <Physical_Name>INVC_TOT_AMT</Physical_Name>
+              <Datatype>NUMBER(18,2)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Comment>Gross billed invoice amount including tax.</Comment>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A3006}" Name="Tax Amount">
+            <AttributeProps>
+              <Name>Tax Amount</Name>
+              <Physical_Name>TAX_AMT</Physical_Name>
+              <Datatype>NUMBER(18,2)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Comment>Applicable tax amount on the invoice.</Comment>
+            </AttributeProps>
+          </Attribute>
+        </Attribute_Groups>
+      </Entity>
+
+      <Entity id="{E1004}" Name="Payment Transaction">
+        <EntityProps>
+          <Name>Payment Transaction</Name>
+          <Physical_Name>PYMT_TXN</Physical_Name>
+          <Comment>Settled or pending customer payment applied against an invoice.</Comment>
+          <Subject_Area>Billing Domain</Subject_Area>
+        </EntityProps>
+        <Attribute_Groups>
+          <Attribute id="{A4001}" Name="Payment Transaction Identifier">
+            <AttributeProps>
+              <Name>Payment Transaction Identifier</Name>
+              <Physical_Name>PYMT_TXN_ID</Physical_Name>
+              <Datatype>NUMBER(18)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Type>PK</Type>
+              <Comment>Unique payment transaction identifier.</Comment>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A4002}" Name="Invoice Identifier">
+            <AttributeProps>
+              <Name>Invoice Identifier</Name>
+              <Physical_Name>INVC_ID</Physical_Name>
+              <Datatype>NUMBER(18)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Type>FK</Type>
+              <Comment>Foreign key referencing Customer Invoice.</Comment>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A4003}" Name="Payment Method Code">
+            <AttributeProps>
+              <Name>Payment Method Code</Name>
+              <Physical_Name>PYMT_MTHD_CD</Physical_Name>
+              <Datatype>VARCHAR2(30)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Comment>ACH, WIRE, CREDIT_CARD, CHECK.</Comment>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A4004}" Name="Payment Amount">
+            <AttributeProps>
+              <Name>Payment Amount</Name>
+              <Physical_Name>PYMT_AMT</Physical_Name>
+              <Datatype>NUMBER(18,2)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Comment>Monetary payment amount applied.</Comment>
+            </AttributeProps>
+          </Attribute>
+          <Attribute id="{A4005}" Name="Payment Timestamp">
+            <AttributeProps>
+              <Name>Payment Timestamp</Name>
+              <Physical_Name>PYMT_TS</Physical_Name>
+              <Datatype>TIMESTAMP(6)</Datatype>
+              <Null_Option>NOT NULL</Null_Option>
+              <Comment>UTC timestamp when payment settled.</Comment>
+            </AttributeProps>
+          </Attribute>
+        </Attribute_Groups>
+      </Entity>
+    </Entity_Groups>
+
+    <Relationship_Groups>
+      <Relationship id="{R1001}" Name="has_billing_accounts">
+        <RelationshipProps>
+          <Name>has_billing_accounts</Name>
+          <Parent_Entity_Ref>{E1001}</Parent_Entity_Ref>
+          <Child_Entity_Ref>{E1002}</Child_Entity_Ref>
+          <Parent_Column>CUST_ID</Parent_Column>
+          <Child_Column>CUST_ID</Child_Column>
+          <Cardinality>1:N</Cardinality>
+        </RelationshipProps>
+      </Relationship>
+      <Relationship id="{R1002}" Name="receives_invoices">
+        <RelationshipProps>
+          <Name>receives_invoices</Name>
+          <Parent_Entity_Ref>{E1002}</Parent_Entity_Ref>
+          <Child_Entity_Ref>{E1003}</Child_Entity_Ref>
+          <Parent_Column>BILL_ACCT_ID</Parent_Column>
+          <Child_Column>BILL_ACCT_ID</Child_Column>
+          <Cardinality>1:N</Cardinality>
+        </RelationshipProps>
+      </Relationship>
+      <Relationship id="{R1003}" Name="settled_by_payments">
+        <RelationshipProps>
+          <Name>settled_by_payments</Name>
+          <Parent_Entity_Ref>{E1003}</Parent_Entity_Ref>
+          <Child_Entity_Ref>{E1004}</Child_Entity_Ref>
+          <Parent_Column>INVC_ID</Parent_Column>
+          <Child_Column>INVC_ID</Child_Column>
+          <Cardinality>1:N</Cardinality>
+        </RelationshipProps>
+      </Relationship>
+    </Relationship_Groups>
+  </Model>
+</ERwin>

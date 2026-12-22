@@ -1,0 +1,53 @@
+{
+  "eventId": "evt-retail-2026-99401",
+  "eventType": "RetailSaleCompleted",
+  "eventTimestamp": "2026-12-21T18:45:12.310Z",
+  "sourceSystem": "OMNICHANNEL_POS_CLOUD",
+  "customer": {
+    "customerId": "CUST-409182",
+    "firstName": "Aarav",
+    "lastName": "Mehta",
+    "emailAddress": "aarav.mehta@example.com",
+    "phoneNumber": "+1-312-555-0194",
+    "loyaltyTier": "DIAMOND",
+    "regionCode": "US-CENTRAL",
+    "signupDate": "2024-03-15"
+  },
+  "salesTransaction": {
+    "salesOrderId": "SO-2026-881204",
+    "storeCode": "STR-CHI-014",
+    "salesChannel": "WEB_DIRECT",
+    "orderDate": "2026-12-21",
+    "currencyCode": "USD",
+    "grossSalesAmount": 1848.50,
+    "discountAmount": 120.00,
+    "taxAmount": 138.28,
+    "netSalesAmount": 1866.78,
+    "isExpressDelivery": true,
+    "paymentMethodCode": "CREDIT_CARD"
+  },
+  "productLineItems": [
+    {
+      "lineNumber": 1,
+      "productId": "PROD-LAPTOP-X1",
+      "skuCode": "SKU-X1-CARBON-16",
+      "productName": "ThinkPad X1 Carbon Gen 14",
+      "productCategory": "Computing",
+      "brandName": "Lenovo",
+      "quantitySold": 1,
+      "unitPriceAmount": 1599.00,
+      "lineTotalAmount": 1599.00
+    },
+    {
+      "lineNumber": 2,
+      "productId": "PROD-MOUSE-MX4",
+      "skuCode": "SKU-MX4-PRO",
+      "productName": "MX Master 4 Wireless Mouse",
+      "productCategory": "Accessories",
+      "brandName": "Logitech",
+      "quantitySold": 2,
+      "unitPriceAmount": 124.75,
+      "lineTotalAmount": 249.50
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Node & Next.js
+node_modules/
+.next/
+out/
+frontend/tsconfig.tsbuildinfo
+npm-debug.log*
+
+# Secrets & Environment Files (NEVER commit!)
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+frontend/.env.local
+
+# Local SQLite Databases & Backups
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Local Recordings, Logs & Temp Artifacts
+test_recordings/
+*.mp4
+*.webm
+*.log
+.DS_Store
+Thumbs.db

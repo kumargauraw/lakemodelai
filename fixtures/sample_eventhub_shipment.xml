@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ShipmentEvent xmlns="http://enterprise.logistics.example/v2">
+  <EventMetadata>
+    <EventId>SHP-EVT-774102</EventId>
+    <EventTimestamp>2026-12-14T15:05:44Z</EventTimestamp>
+    <SourceApplication>WMS_EAST_HUB</SourceApplication>
+  </EventMetadata>
+  <ShipmentHeader>
+    <ShipmentNumber>SHP-2026-88321</ShipmentNumber>
+    <OrderNumber>ORD-2026-0048912</OrderNumber>
+    <CarrierCode>FEDEX</CarrierCode>
+    <ServiceLevel>PRIORITY_OVERNIGHT</ServiceLevel>
+    <WarehouseCode>WH-ORD-02</WarehouseCode>
+    <TotalWeightLbs>6.45</TotalWeightLbs>
+    <FreightCostAmount>28.50</FreightCostAmount>
+    <ShippedTimestamp>2026-12-14T15:00:00Z</ShippedTimestamp>
+    <EstimatedDeliveryDate>2026-12-15</EstimatedDeliveryDate>
+    <IsSignatureRequired>true</IsSignatureRequired>
+  </ShipmentHeader>
+  <TrackingStops>
+    <Stop>
+      <StopSequence>1</StopSequence>
+      <FacilityCode>ORD-SORT-1</FacilityCode>
+      <ScanStatus>DEPARTED_ORIGIN</ScanStatus>
+      <ScanTimestamp>2026-12-14T15:04:12Z</ScanTimestamp>
+    </Stop>
+  </TrackingStops>
+</ShipmentEvent>

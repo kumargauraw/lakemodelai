@@ -1,0 +1,15 @@
+[Unit]
+Description=LakeModel AI FastAPI Backend & 16-Tool MCP Server
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/lakemodelai/backend
+EnvironmentFile=-/opt/lakemodelai/backend/.env
+ExecStart=/opt/lakemodelai/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips=*
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

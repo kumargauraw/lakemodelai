@@ -1,0 +1,162 @@
+{
+  "profile_name": "Enterprise Databricks Lakehouse Naming & Modeling Standards",
+  "bronze_source_faithful": true,
+  "case_style": "snake_case",
+  "catalog_templates": {
+    "BRONZE_RAW": "{env}_bronze",
+    "BRONZE_HYDRATE": "{env}_bronze",
+    "SILVER": "{env}_silver",
+    "GOLD": "{env}_gold"
+  },
+  "table_prefixes": {
+    "BRONZE_RAW": "raw_",
+    "BRONZE_HYDRATE": "",
+    "SILVER": "",
+    "GOLD_DIM": "dim_",
+    "GOLD_FACT": "fact_",
+    "GOLD_METRIC_VIEW": "mv_"
+  },
+  "abbreviations": {
+    "customer": "cust",
+    "account": "acct",
+    "transaction": "txn",
+    "amount": "amt",
+    "quantity": "qty",
+    "number": "num",
+    "identifier": "id",
+    "indicator": "ind",
+    "flag": "flg",
+    "code": "cd",
+    "name": "nm",
+    "date": "dt",
+    "timestamp": "ts",
+    "address": "addr",
+    "status": "stat",
+    "category": "cat",
+    "description": "desc",
+    "product": "prod",
+    "shipment": "shp",
+    "warehouse": "wh",
+    "currency": "curr",
+    "invoice": "invc",
+    "payment": "pymt",
+    "channel": "chnl",
+    "priority": "prio",
+    "discount": "disc",
+    "total": "tot",
+    "effective": "eff",
+    "expiration": "exp",
+    "created": "crtd",
+    "updated": "updt",
+    "sequence": "seq",
+    "carrier": "carr",
+    "delivery": "dlvr",
+    "estimated": "est",
+    "freight": "frgt",
+    "weight": "wt",
+    "loyalty": "lylty",
+    "region": "rgn",
+    "postal": "pstl",
+    "country": "cntry",
+    "state": "st",
+    "street": "strt",
+    "method": "mthd",
+    "credit": "crdt",
+    "limit": "lmt"
+  },
+  "class_word_suffixes": {
+    "id": "Surrogate or natural unique identifier",
+    "key": "Dimensional surrogate key (Kimball)",
+    "num": "Business reference number",
+    "cd": "Standardized code value",
+    "nm": "Name or label",
+    "desc": "Free-text description",
+    "dt": "Calendar date (DATE)",
+    "ts": "Timestamp in UTC (TIMESTAMP)",
+    "amt": "Monetary amount (DECIMAL(18,2))",
+    "qty": "Numeric count or quantity",
+    "pct": "Percentage value",
+    "ind": "Boolean or Y/N indicator",
+    "flg": "Boolean flag",
+    "addr": "Address or email string",
+    "stat": "Lifecycle status"
+  },
+  "type_standards": {
+    "amt": "DECIMAL(18,2)",
+    "dt": "DATE",
+    "ts": "TIMESTAMP",
+    "ind": "BOOLEAN",
+    "flg": "BOOLEAN",
+    "key": "BIGINT",
+    "qty": "INT"
+  },
+  "audit_columns_silver": [
+    { "name": "eff_strt_ts", "data_type": "TIMESTAMP", "nullable": false, "description": "Record effective start timestamp (UTC)" },
+    { "name": "load_ts", "data_type": "TIMESTAMP", "nullable": false, "description": "Silver pipeline load timestamp (UTC)" },
+    { "name": "src_sys_cd", "data_type": "STRING", "nullable": false, "description": "Originating source system code" }
+  ],
+  "bronze_raw_envelope_columns": [
+    { "name": "raw_payload", "data_type": "VARIANT", "nullable": false, "description": "Raw unaltered Event Hub / file message stored as Databricks VARIANT" },
+    { "name": "ingest_ts", "data_type": "TIMESTAMP", "nullable": false, "description": "UTC timestamp when record landed in Bronze Raw" },
+    { "name": "enqueued_ts", "data_type": "TIMESTAMP", "nullable": true, "description": "Azure Event Hub enqueuedTime (UTC)" },
+    { "name": "sequence_num", "data_type": "BIGINT", "nullable": true, "description": "Azure Event Hub partition sequenceNumber" },
+    { "name": "event_offset", "data_type": "STRING", "nullable": true, "description": "Azure Event Hub offset or source file path" },
+    { "name": "partition_id", "data_type": "STRING", "nullable": true, "description": "Azure Event Hub partition ID" },
+    { "name": "source_system", "data_type": "STRING", "nullable": false, "description": "Originating source system identifier" },
+    { "name": "source_format", "data_type": "STRING", "nullable": false, "description": "Payload format (JSON, XML, PARQUET)" },
+    { "name": "record_hash", "data_type": "STRING", "nullable": false, "description": "SHA-256 deduplication hash of raw payload" }
+  ],
+  "modeling_rules": {
+    "identifier_styling": {
+      "global_case": "lowercase",
+      "bronze_word_separator": "none",
+      "silver_gold_word_separator": "underscore",
+      "apply_abbreviations_silver_gold": true
+    },
+    "bronze": {
+      "source_faithful_naming": true,
+      "raw_payload_type": "VARIANT",
+      "explode_nested_arrays": true,
+      "enable_change_data_feed": true,
+      "dedup_hash_column": "record_hash"
+    },
+    "silver": {
+      "methodology": "BUSINESS_RELATIONAL",
+      "require_audit_columns": true,
+      "enforce_pk_fk_rely": true,
+      "default_liquid_clustering": true,
+      "pii_detection_keywords": ["email", "phone", "ssn", "street", "address", "accountnumber", "firstname", "lastname", "dob", "tax_id"]
+    },
+    "gold": {
+      "methodology": "KIMBALL_STAR",
+      "auto_include_dim_date": true,
+      "default_dim_scd_type": "SCD2",
+      "scd2_tracking_columns": ["eff_strt_ts", "eff_end_ts", "curr_rec_ind"],
+      "require_metric_views_for_facts": true,
+      "tag_genie_ready": true
+    },
+    "custom_ai_rules": [
+      {
+        "id": "rule-bronze-fidelity",
+        "title": "Bronze Source-System Fidelity",
+        "layer": "BRONZE",
+        "rule_text": "Bronze Raw stores unaltered messages as VARIANT with Event Hub/file metadata; Bronze Hydrate must strictly retain source-system table and column names and definitions.",
+        "enabled": true
+      },
+      {
+        "id": "rule-silver-standards",
+        "title": "Silver Relational Governance",
+        "layer": "SILVER",
+        "rule_text": "Model Silver entities pragmatically per business requirements with surrogate BIGINT primary keys, NOT ENFORCED RELY foreign keys, company naming abbreviations, and UTC audit columns.",
+        "enabled": true
+      },
+      {
+        "id": "rule-gold-kimball",
+        "title": "Gold Kimball & Metric View Standard",
+        "layer": "GOLD",
+        "rule_text": "Structure Gold as a Kimball Star Schema (dim_* and fact_*) with conformed dim_date, SCD Type 2 on master dimensions, Liquid Clustering on date_key, and Unity Catalog Metric Views for Genie.",
+        "enabled": true
+      }
+    ]
+  }
+}

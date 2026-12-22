@@ -1,0 +1,52 @@
+{
+  "eventId": "evt-9981245a-7c31-4b92-8811-e02f9d1244ab",
+  "eventType": "OrderPlaced",
+  "eventTimestamp": "2026-12-14T14:22:18.412Z",
+  "sourceSystem": "OMS_CLOUD_US",
+  "orderHeader": {
+    "orderNumber": "ORD-2026-0048912",
+    "orderStatus": "CONFIRMED",
+    "orderChannel": "MOBILE_APP",
+    "currencyCode": "USD",
+    "orderTotalAmount": 1249.95,
+    "taxAmount": 99.95,
+    "discountAmount": 50.00,
+    "isPriorityShipment": true,
+    "createdDate": "2026-12-14",
+    "customer": {
+      "customerAccountNumber": "CUST-884120",
+      "firstName": "Priya",
+      "lastName": "Nair",
+      "emailAddress": "priya.nair@example.com",
+      "loyaltyTier": "PLATINUM",
+      "regionCode": "US-MW"
+    },
+    "shippingAddress": {
+      "streetLine1": "450 Commerce Pkwy",
+      "cityName": "Chicago",
+      "stateCode": "IL",
+      "postalCode": "60601",
+      "countryCode": "US"
+    }
+  },
+  "orderLineItems": [
+    {
+      "lineNumber": 1,
+      "skuCode": "SKU-LAPTOP-PRO-16",
+      "productName": "ProBook 16 Workstation",
+      "productCategory": "Electronics",
+      "quantityOrdered": 1,
+      "unitPriceAmount": 1199.95,
+      "lineTotalAmount": 1199.95
+    },
+    {
+      "lineNumber": 2,
+      "skuCode": "SKU-USB-DOCK-04",
+      "productName": "Thunderbolt 4 Dock",
+      "productCategory": "Accessories",
+      "quantityOrdered": 1,
+      "unitPriceAmount": 100.00,
+      "lineTotalAmount": 100.00
+    }
+  ]
+}
