@@ -196,6 +196,7 @@ export interface AuthMe {
   display_name: string;
   username: string;
   role: string;
+  is_admin?: boolean;
   has_obo_token: boolean;
   allow_persona_switcher: boolean;
   auth_gate_enabled?: boolean;

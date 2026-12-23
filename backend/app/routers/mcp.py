@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy.orm import Session
 
+from app.auth import require_admin, require_user
 from app.database import get_db
 from app.models import (
     ColumnMapping,
@@ -408,12 +409,27 @@ def _get_or_create_mcp_token(db: Session) -> str:
 def _verify_mcp_token(token: str, db: Session) -> None:
     expected = _get_or_create_mcp_token(db)
     if not token or not secrets.compare_digest(token.strip(), expected):
-        raise HTTPException(status_code=401, detail="Invalid MCP connector token.")
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or missing MCP connector token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
 
-@router.get("/config")
-def get_mcp_client_snippets(request: Request, db: Session = Depends(get_db)):
-    """Returns ready-to-paste MCP client JSON configs for Claude Code, ChatGPT, Antigravity, Cursor, and VS Code Copilot."""
+def _verify_mcp_bearer(request: Request, db: Session) -> None:
+    """Requires Authorization: Bearer <mcp_connector_token> on /api/mcp for every method."""
+    auth_hdr = (request.headers.get("authorization") or "").strip()
+    if not auth_hdr.lower().startswith("bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="Missing Authorization: Bearer <token> header for MCP endpoint.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    token = auth_hdr[7:].strip()
+    _verify_mcp_token(token, db)
+
+
+def _build_mcp_config_payload(request: Request, db: Session) -> dict[str, Any]:
     from app.config import settings as app_settings
 
     explicit_base = (app_settings.public_mcp_base_url or "").strip().rstrip("/")
@@ -428,11 +444,13 @@ def get_mcp_client_snippets(request: Request, db: Session = Depends(get_db)):
     endpoint = f"{base}/api/mcp"
     token = _get_or_create_mcp_token(db)
     chatgpt_endpoint = f"{base}/api/mcp/c/{token}"
+    auth_headers = {"Authorization": f"Bearer {token}"}
     return {
         "endpoint": endpoint,
         "chatgpt_endpoint": chatgpt_endpoint,
+        "auth_scheme": "Authorization: Bearer <token> (or private /api/mcp/c/<token> URL for ChatGPT)",
         "protocol": "MCP Streamable HTTP (JSON-RPC 2.0)",
-        "server_version": "2.1.0",
+        "server_version": "2.2.0",
         "tools_count": len(MCP_TOOLS),
         "tools": MCP_TOOLS,
         "guardrails": MCP_GOVERNANCE_GUARDRAILS,
@@ -442,6 +460,7 @@ def get_mcp_client_snippets(request: Request, db: Session = Depends(get_db)):
                     "lakemodel-ai": {
                         "type": "http",
                         "url": endpoint,
+                        "headers": auth_headers,
                     }
                 }
             },
@@ -450,6 +469,7 @@ def get_mcp_client_snippets(request: Request, db: Session = Depends(get_db)):
                     "lakemodel-ai": {
                         "type": "http",
                         "url": endpoint,
+                        "headers": auth_headers,
                     }
                 }
             },
@@ -457,30 +477,51 @@ def get_mcp_client_snippets(request: Request, db: Session = Depends(get_db)):
                 "mcpServers": {
                     "lakemodel-ai": {
                         "url": endpoint,
+                        "headers": auth_headers,
                     }
                 }
             },
             "chatgpt_connector": {
-                "name": "LakeModel AI (Databricks Modeler)",
+                "name": "LakeModel AI (Multi-Platform Data Modeler)",
                 "mcp_server_url": chatgpt_endpoint,
                 "transport": "Streamable HTTP (JSON-RPC 2.0)",
                 "authentication": "No authentication (protected by private secret URL token)",
-                "setup_hint": "In ChatGPT -> Add custom MCP server, paste mcp_server_url above and leave Authentication set to 'No authentication'. Your Studio UI remains protected behind Email/Phone OTP login or enterprise SSO.",
+                "setup_hint": "In ChatGPT -> Add custom MCP server, paste mcp_server_url above and leave Authentication set to 'No authentication'. For Claude Code, Antigravity, Cursor, and VS Code, use the Bearer header snippets above.",
             },
         },
     }
 
 
+@router.get("/config", dependencies=[Depends(require_user)])
+def get_mcp_client_snippets(request: Request, db: Session = Depends(get_db)):
+    """Returns ready-to-paste MCP client JSON configs (requires signed-in user)."""
+    return _build_mcp_config_payload(request, db)
+
+
+@router.post("/rotate-token", dependencies=[Depends(require_admin)])
+def rotate_mcp_connector_token(request: Request, db: Session = Depends(get_db)):
+    """Immediately replaces the MCP connector token; the previous token stops working at once."""
+    ws = get_or_create_settings(db)
+    ws.mcp_connector_token = secrets.token_urlsafe(32)
+    db.commit()
+    db.refresh(ws)
+    payload = _build_mcp_config_payload(request, db)
+    payload["rotated"] = True
+    return payload
+
+
 @router.get("")
 @router.get("/")
-def mcp_get_not_allowed():
-    """Per MCP Streamable HTTP spec, return 405 when unsolicited GET SSE streams are not offered."""
+def mcp_get_not_allowed(request: Request, db: Session = Depends(get_db)):
+    """Requires valid Bearer token, then returns 405 per MCP Streamable HTTP spec."""
+    _verify_mcp_bearer(request, db)
     return Response(status_code=405, headers={"Allow": "POST, DELETE, OPTIONS"})
 
 
 @router.delete("")
 @router.delete("/")
-def mcp_delete_session():
+def mcp_delete_session(request: Request, db: Session = Depends(get_db)):
+    _verify_mcp_bearer(request, db)
     return Response(status_code=204)
 
 
@@ -505,6 +546,7 @@ async def mcp_secret_jsonrpc_endpoint(token: str, request: Request, db: Session 
 @router.post("")
 @router.post("/")
 async def mcp_jsonrpc_endpoint(request: Request, db: Session = Depends(get_db)):
+    _verify_mcp_bearer(request, db)
     return await _dispatch_mcp_request(request, db)
 
 

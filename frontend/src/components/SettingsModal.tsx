@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { X, Cpu, Database, Plug, Save, CheckCircle2, Copy, Zap, AlertCircle, Loader2 } from "lucide-react";
+import { X, Cpu, Database, Plug, Save, CheckCircle2, Copy, Zap, AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import { WorkspaceSettings } from "@/lib/types";
 import { api } from "@/lib/api";
 
@@ -46,6 +46,8 @@ export function SettingsModal({ settings, onClose, onSaved }: SettingsModalProps
   const [dbxEnv, setDbxEnv] = useState(settings.databricks_default_env);
 
   const [mcpConfig, setMcpConfig] = useState<any | null>(null);
+  const [rotatingToken, setRotatingToken] = useState(false);
+  const [rotateNotice, setRotateNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
@@ -72,6 +74,29 @@ export function SettingsModal({ settings, onClose, onSaved }: SettingsModalProps
       setTestResult({ ok: false, message: e.message || "Test failed", latency_ms: 0 });
     } finally {
       setTestingLlm(false);
+    }
+  };
+
+  const handleRotateMcpToken = async () => {
+    if (
+      !confirm(
+        "Rotate the MCP connector token? The old token and old ChatGPT/IDE connector configs will stop working immediately."
+      )
+    ) {
+      return;
+    }
+    setRotatingToken(true);
+    setRotateNotice(null);
+    try {
+      const updated = await api.rotateMcpToken();
+      setMcpConfig(updated);
+      setRotateNotice(
+        "MCP token rotated successfully. The previous token is now invalid — copy the updated snippet below into your IDE / ChatGPT."
+      );
+    } catch (e: any) {
+      setRotateNotice(e.message || "Failed to rotate MCP token.");
+    } finally {
+      setRotatingToken(false);
     }
   };
 
@@ -441,16 +466,28 @@ export function SettingsModal({ settings, onClose, onSaved }: SettingsModalProps
 
           {tab === "mcp" && mcpConfig && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3.5">
-                <div className="flex items-center justify-between gap-2 mb-1">
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3.5 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-emerald-300 text-xs">
                     Live MCP Server Endpoint ({mcpConfig.protocol})
                   </span>
-                  {mcpConfig.server_version && (
-                    <span className="rounded-full bg-emerald-500/15 border border-emerald-400/30 px-2 py-0.5 text-[10px] font-mono text-emerald-200">
-                      v{mcpConfig.server_version}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {mcpConfig.server_version && (
+                      <span className="rounded-full bg-emerald-500/15 border border-emerald-400/30 px-2 py-0.5 text-[10px] font-mono text-emerald-200">
+                        v{mcpConfig.server_version}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleRotateMcpToken}
+                      disabled={rotatingToken}
+                      className="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-[10.5px] font-semibold text-amber-200 hover:bg-amber-500/25 disabled:opacity-50"
+                      title="Immediately revoke the current MCP token and generate a fresh one"
+                    >
+                      <RefreshCw className={`h-3 w-3 ${rotatingToken ? "animate-spin" : ""}`} />
+                      {rotatingToken ? "Rotating..." : "Rotate MCP Token"}
+                    </button>
+                  </div>
                 </div>
                 <div className="flex items-center justify-between gap-2 rounded bg-slate-950 px-3 py-2 font-mono text-xs text-white">
                   <span>{mcpConfig.endpoint}</span>
@@ -461,6 +498,14 @@ export function SettingsModal({ settings, onClose, onSaved }: SettingsModalProps
                     <Copy className="h-3.5 w-3.5" /> {copied === "url" ? "Copied!" : "Copy"}
                   </button>
                 </div>
+                <p className="text-[10.5px] text-emerald-200/80">
+                  Protected by <strong>Bearer token authentication</strong> on <code>/api/mcp</code> (included in the Claude Code, Antigravity, Cursor &amp; VS Code snippets below) and a private secret URL (<code>/api/mcp/c/&lt;token&gt;</code>) for ChatGPT Desktop. Keep your token private and rotate it anytime if exposed.
+                </p>
+                {rotateNotice && (
+                  <div className="rounded-lg border border-amber-400/40 bg-amber-950/35 px-3 py-2 text-[11px] text-amber-100">
+                    {rotateNotice}
+                  </div>
+                )}
               </div>
 
               {Array.isArray(mcpConfig.guardrails) && mcpConfig.guardrails.length > 0 && (

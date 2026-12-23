@@ -34,21 +34,32 @@
 3. Configure `/opt/lakemodelai/backend/.env`:
    ```env
    APP_ENV=production
-   CORS_ORIGINS=https://lakemodelai.kwwlabs.dev
-   PUBLIC_MCP_BASE_URL=https://api.lakemodelai.kwwlabs.dev
+   CORS_ORIGINS=https://lakemodelai.kwwlab.dev
+   PUBLIC_MCP_BASE_URL=https://api.lakemodelai.kwwlab.dev
+   SSO_TRUSTED_MODE=off
+   ALLOW_LOCAL_DEV_AUTH=false
    DEMO_PERSONA_SWITCHER=false
    OTP_ALLOW_DEV_PREVIEW=false
+   # Optional: restrict Settings, MCP token rotation & deleting others' models to specific admins
+   # ADMIN_EMAILS=you@yourdomain.com
 
    # SMTP (AWS SES / Resend / Postmark) for Email OTP
-   SMTP_HOST=email-smtp.us-east-1.amazonaws.com
+   SMTP_HOST=smtp.resend.com
    SMTP_PORT=587
-   SMTP_USER=...
+   SMTP_USER=resend
    SMTP_PASS=...
-   SMTP_FROM=LakeModel AI <noreply@kwwlabs.dev>
+   SMTP_FROM=LakeModel AI <no-reply@kwwlab.dev>
    SMTP_USE_TLS=true
    ```
-4. Restart the backend:
+4. **Reverse Proxy Security (Required if enabling SSO headers):**
+   - By default `SSO_TRUSTED_MODE=off`, so all identity headers (`X-Auth-User-Email`, `X-Remote-User`, `X-Forwarded-Email`, `Cf-Access-Authenticated-User-Email`, `X-LakeModel-User`) are completely ignored.
+   - If you ever enable an explicit `SSO_TRUSTED_MODE` (`cloudflare_access`, `databricks_obo`, or `proxy_header`), your reverse proxy (OpenLiteSpeed / Caddy / NGINX) **must strip** all spoofable identity headers from untrusted external requests before forwarding to Uvicorn (see `deploy/Caddyfile` for the exact header-strip list).
+5. **MCP Authentication & Token Rotation:**
+   - `/api/mcp` requires `Authorization: Bearer <token>` on every method (`ping`, `initialize`, `tools/list`, `tools/call`).
+   - `/api/mcp/c/<token>` provides a tokenized URL for ChatGPT Desktop custom MCP connectors.
+   - Sign in to Studio → **Settings (⚙) → MCP Server** to copy your authenticated snippets or click **Rotate MCP Token** to immediately revoke the old token.
+6. Restart the backend:
    ```bash
    sudo systemctl restart lakemodel-backend
-   curl -fsS https://api.lakemodelai.kwwlabs.dev/api/health
+   curl -fsS https://api.lakemodelai.kwwlab.dev/api/health
    ```

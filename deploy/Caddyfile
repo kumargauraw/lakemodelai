@@ -3,11 +3,20 @@
 # Caddy automatically provisions & renews Let's Encrypt TLS certificates
 # and streams Server-Sent Events (SSE) with zero buffering.
 
-api.lakemodelai.kwwlabs.dev {
+api.lakemodelai.kwwlab.dev {
     encode gzip
-    reverse_proxy 127.0.0.1:8000 {
+    reverse_proxy 127.0.0.1:8010 {
         flush_interval -1
         header_up X-Forwarded-Proto https
         header_up X-Forwarded-Host {host}
+        # Strip spoofable SSO identity headers from untrusted external requests
+        header_up -X-Auth-User-Email
+        header_up -X-Remote-User
+        header_up -X-Forwarded-Email
+        header_up -X-Forwarded-User
+        header_up -X-Forwarded-Preferred-Username
+        header_up -X-Forwarded-Access-Token
+        header_up -Cf-Access-Authenticated-User-Email
+        header_up -X-LakeModel-User
     }
 }

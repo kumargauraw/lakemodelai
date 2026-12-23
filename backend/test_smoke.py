@@ -1,9 +1,22 @@
 import io
+import os
+import tempfile
 import zipfile
+
+# Run smoke suite against an isolated temp SQLite DB with explicit local-dev test flags
+_SMOKE_TMP_DIR = tempfile.TemporaryDirectory(prefix="lakemodel_smoke_")
+os.environ["DATABASE_URL"] = f"sqlite:///{os.path.join(_SMOKE_TMP_DIR.name, 'smoke.db').replace(chr(92), '/')}"
+os.environ["APP_ENV"] = "local"
+os.environ["ALLOW_LOCAL_DEV_AUTH"] = "true"
+os.environ["DEMO_PERSONA_SWITCHER"] = "true"
+os.environ["SSO_TRUSTED_MODE"] = "off"
+os.environ["OTP_ALLOW_DEV_PREVIEW"] = "true"
+
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 from docx import Document
 
+from app.database import engine
 from app.main import app
 
 
@@ -113,18 +126,21 @@ def run_all_tests():
         # 9. Published Business Portal & MCP JSON-RPC Endpoint
         portal = client.get(f"/api/exports/portal/{proj['published_slug']}")
         assert portal.status_code == 200
-        mcp_init = client.post("/api/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "initialize"}).json()
+        mcp_cfg = client.get("/api/mcp/config").json()
+        assert {"claude_code_antigravity", "vscode_copilot", "cursor", "chatgpt_connector"} <= set(mcp_cfg["snippets"].keys())
+        mcp_headers = {
+            "Authorization": mcp_cfg["snippets"]["claude_code_antigravity"]["mcpServers"]["lakemodel-ai"]["headers"]["Authorization"]
+        }
+        mcp_init = client.post("/api/mcp", headers=mcp_headers, json={"jsonrpc": "2.0", "id": 1, "method": "initialize"}).json()
         assert mcp_init["result"]["serverInfo"]["name"] == "lakemodel-ai-mcp"
         assert "GOVERNANCE GUARDRAILS" in mcp_init["result"]["instructions"]
-        notif_resp = client.post("/api/mcp", json={"jsonrpc": "2.0", "method": "notifications/initialized"})
+        notif_resp = client.post("/api/mcp", headers=mcp_headers, json={"jsonrpc": "2.0", "method": "notifications/initialized"})
         assert notif_resp.status_code == 202
-        mcp_list = client.post("/api/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"}).json()
+        mcp_list = client.post("/api/mcp", headers=mcp_headers, json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"}).json()
         tool_names = {t["name"] for t in mcp_list["result"]["tools"]}
         assert len(tool_names) == 16, tool_names
         # Separation of duties: MCP must never expose bypass tools for approval, live deploy, or standards writes
         assert "approve_model" not in tool_names and "deploy_to_databricks" not in tool_names
-        mcp_cfg = client.get("/api/mcp/config").json()
-        assert {"claude_code_antigravity", "vscode_copilot", "cursor", "chatgpt_connector"} <= set(mcp_cfg["snippets"].keys())
         # Verify private ChatGPT secret-token MCP route & Streamable HTTP behavior
         chatgpt_url = mcp_cfg["chatgpt_endpoint"]
         secret_path = "/api/mcp/c/" + chatgpt_url.rsplit("/api/mcp/c/", 1)[-1]
@@ -140,6 +156,7 @@ def run_all_tests():
         assert client.delete(secret_path).status_code == 204
         mcp_call = client.post(
             "/api/mcp",
+            headers=mcp_headers,
             json={"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "list_models", "arguments": {}}},
         ).json()
         assert "Enterprise Retail Event Hub Lakehouse" in mcp_call["result"]["content"][0]["text"]
@@ -321,6 +338,7 @@ def run_all_tests():
         def _mcp_call(name: str, arguments: dict, req_id: int = 100):
             resp = client.post(
                 "/api/mcp",
+                headers=mcp_headers,
                 json={"jsonrpc": "2.0", "id": req_id, "method": "tools/call", "params": {"name": name, "arguments": arguments}},
             ).json()
             res = resp["result"]
@@ -559,9 +577,11 @@ def run_all_tests():
 
         # 18. Multi-User Concurrency: Optimistic Locking (409), Model Checkout Lock (423) & Verified SSO Identity
         me_local = client.get("/api/auth/me").json()
-        assert me_local["authenticated"] is False and me_local["allow_persona_switcher"] is True
+        assert me_local["mode"] == "local_dev" and me_local["allow_persona_switcher"] is True
+        os.environ["SSO_TRUSTED_MODE"] = "cloudflare_access"
         me_cf = client.get("/api/auth/me", headers={"Cf-Access-Authenticated-User-Email": "alice.smith@corp.com"}).json()
         assert me_cf["authenticated"] is True and me_cf["mode"] == "cloudflare_access" and me_cf["email"] == "alice.smith@corp.com"
+        os.environ["SSO_TRUSTED_MODE"] = "off"
 
         sp_detail = client.get(f"/api/projects/{spid}").json()
         sp_ent = sp_detail["entities"][0]
@@ -586,6 +606,8 @@ def run_all_tests():
         assert unlk.status_code == 200 and unlk.json()["locked"] is False
 
         # Server-side SSO identity enforcement: authenticated user cannot spoof another reviewer's name to self-approve!
+        os.environ["SSO_TRUSTED_MODE"] = "cloudflare_access"
+        os.environ["DEMO_PERSONA_SWITCHER"] = "false"
         sso_proj = client.post(
             "/api/projects",
             json={"name": "SSO Governance Test", "domain": "sec", "description": "Verify SSO identity"},
@@ -608,6 +630,8 @@ def run_all_tests():
         )
         assert spoof_approve.status_code == 403, spoof_approve.text
         client.delete(f"/api/projects/{sso_proj['id']}")
+        os.environ["SSO_TRUSTED_MODE"] = "off"
+        os.environ["DEMO_PERSONA_SWITCHER"] = "true"
         print("[PASS] Multi-User Concurrency (409 Optimistic Lock, 423 Model Mart Checkout Lock, SSO Identity Enforcement)")
 
         # 19. Real-Time Presence & Live Event Broadcast (including MCP mutations)
@@ -697,6 +721,7 @@ def run_all_tests():
         assert not err_cmp and "migration_sql" in mcp_cmp
         mcp_exp_resp = client.post(
             "/api/mcp",
+            headers=mcp_headers,
             json={
                 "jsonrpc": "2.0",
                 "id": 131,
@@ -830,6 +855,7 @@ def run_all_tests():
         print("[PASS] Strict Platform-Aware Physical Datatype Engine (TIMESTAMP_NTZ valid in DBX/SF, blocked->DATETIME in BQ, MCP 422 guardrails & Erwin Retarget/Clone)")
 
         # 24. Open-Source Email & Phone OTP Registration, Verification, Session Cookie, Re-Login & Logout
+        os.environ["ALLOW_LOCAL_DEV_AUTH"] = "false"
         import time as _t
         uniq_tag = int(_t.time() * 1000) % 1000000
         test_email = f"oss.architect.{uniq_tag}@example.org"
@@ -896,11 +922,15 @@ def run_all_tests():
             _db.commit()
 
         print("[PASS] Open-Source Email & Phone OTP Auth (Register, Wrong-OTP 401, HttpOnly Session, Duplicate 409, Phone SMS OTP & Logout)")
+        os.environ["ALLOW_LOCAL_DEV_AUTH"] = "true"
 
         # Clean up temporary test projects so seeded workspace stays spotless
         for tid in (spid, mcp_pid, new_p["id"], xml_proj["id"], dbx_pid, bq_pid, cloned_bq_pid, cloned_sf_pid):
             client.delete(f"/api/projects/{tid}")
         print("\nALL 24 END-TO-END BACKEND VERIFICATION SUITES PASSED!")
+
+    engine.dispose()
+    _SMOKE_TMP_DIR.cleanup()
 
 
 if __name__ == "__main__":

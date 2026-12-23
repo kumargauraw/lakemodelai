@@ -1,9 +1,10 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import inspect, text
 
 from app import auth
+from app.auth import require_user
 from app.config import settings
 from app.database import Base, SessionLocal, engine
 from app.routers import (
@@ -41,6 +42,8 @@ def _ensure_sqlite_migrations():
                 conn.execute(text("ALTER TABLE projects ADD COLUMN locked_at DATETIME"))
             if "target_platform" not in pcols:
                 conn.execute(text("ALTER TABLE projects ADD COLUMN target_platform VARCHAR(40) DEFAULT 'databricks'"))
+            if "created_by_user_id" not in pcols:
+                conn.execute(text("ALTER TABLE projects ADD COLUMN created_by_user_id VARCHAR(36)"))
 
 
 @asynccontextmanager
@@ -61,23 +64,40 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip() and o.strip() != "*"]
+if not origins:
+    origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins or ["*"],
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+# Public auth/health routes (explicitly unauthenticated):
+#   GET  /api/health
+#   GET  /api/auth/me
+#   POST /api/auth/register/request-otp
+#   POST /api/auth/login/request-otp
+#   POST /api/auth/verify-otp
+#   POST /api/auth/logout
 app.include_router(auth.router)
-app.include_router(projects.router)
-app.include_router(ai_modeling.router)
-app.include_router(imports.router)
-app.include_router(databricks.router)
-app.include_router(exports.router)
-app.include_router(settings_router.router)
-app.include_router(standards.router)
+
+# Default-deny: ALL workspace/model/AI/import/export/settings/standards routes require a valid session.
+_auth_deps = [Depends(require_user)]
+app.include_router(projects.router, dependencies=_auth_deps)
+app.include_router(ai_modeling.router, dependencies=_auth_deps)
+app.include_router(imports.router, dependencies=_auth_deps)
+app.include_router(databricks.router, dependencies=_auth_deps)
+app.include_router(exports.router, dependencies=_auth_deps)
+app.include_router(settings_router.router, dependencies=_auth_deps)
+app.include_router(standards.router, dependencies=_auth_deps)
+
+# MCP router enforces per-route auth:
+#   - /api/mcp/config & /api/mcp/rotate-token -> require_user / require_admin
+#   - /api/mcp & /api/mcp/c/{token} -> strict MCP Bearer / path token auth on every method
 app.include_router(mcp.router)
 
 

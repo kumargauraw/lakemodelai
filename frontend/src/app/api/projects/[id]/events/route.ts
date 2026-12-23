@@ -12,9 +12,17 @@ export async function GET(
   const upstreamUrl = `${backendOrigin}/api/projects/${encodeURIComponent(id)}/events`;
 
   try {
+    const forwardHeaders: Record<string, string> = {
+      Accept: "text/event-stream",
+    };
+    const cookie = req.headers.get("cookie");
+    if (cookie) forwardHeaders["Cookie"] = cookie;
+    const auth = req.headers.get("authorization");
+    if (auth) forwardHeaders["Authorization"] = auth;
+
     const upstream = await fetch(upstreamUrl, {
       method: "GET",
-      headers: { Accept: "text/event-stream" },
+      headers: forwardHeaders,
       cache: "no-store",
       signal: req.signal,
     });

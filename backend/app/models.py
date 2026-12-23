@@ -97,6 +97,7 @@ class Project(Base):
     is_published: Mapped[bool] = mapped_column(Boolean, default=False)
     published_slug: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
     created_by: Mapped[str] = mapped_column(String(120), default="Priya Nair")
+    created_by_user_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 

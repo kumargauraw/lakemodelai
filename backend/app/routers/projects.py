@@ -7,7 +7,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
-from app.auth import get_request_user, resolve_verified_actor
+from app.auth import (
+    get_request_user,
+    is_demo_persona_switcher_enabled,
+    require_user,
+    resolve_verified_actor,
+)
 from app.database import get_db
 from app.models import (
     ColumnDef,
@@ -255,6 +260,7 @@ def create_project(payload: ProjectCreate, request: Request, db: Session = Depen
         counter += 1
         slug = f"{base_slug}-{counter}"
 
+    user = require_user(request)
     creator = resolve_verified_actor(request, payload.created_by)
     p = Project(
         name=payload.name,
@@ -265,6 +271,7 @@ def create_project(payload: ProjectCreate, request: Request, db: Session = Depen
         description=payload.description,
         source_summary=payload.source_summary,
         created_by=creator,
+        created_by_user_id=None if is_demo_persona_switcher_enabled() else user.user_id,
         status="DRAFT",
         revision=1,
         is_published=False,
@@ -556,10 +563,28 @@ def get_project(project_id: str, db: Session = Depends(get_db)):
 
 
 @router.delete("/{project_id}")
-def delete_project(project_id: str, db: Session = Depends(get_db)):
+def delete_project(project_id: str, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request)
     p = db.query(Project).filter(Project.id == project_id).first()
     if not p:
         raise HTTPException(status_code=404, detail="Project not found")
+    is_owner = (
+        (bool(p.created_by_user_id) and bool(user.user_id) and p.created_by_user_id == user.user_id)
+        or (
+            (p.created_by or "").strip().lower()
+            in {
+                (user.display_name or "").strip().lower(),
+                (user.email or "").strip().lower(),
+                (user.username or "").strip().lower(),
+            }
+            - {""}
+        )
+    )
+    if not user.is_admin and not is_owner:
+        raise HTTPException(
+            status_code=403,
+            detail="Only the model owner or an admin can delete this model.",
+        )
     db.delete(p)
     db.commit()
     return {"deleted": True, "id": project_id}
@@ -858,18 +883,20 @@ def restore_model_snapshot(project_id: str, snapshot_id: str, request: Request, 
 
 
 @router.patch("/{project_id}/publish")
-def toggle_publish(project_id: str, is_published: bool = True, status: str | None = None, db: Session = Depends(get_db)):
+def toggle_publish(project_id: str, is_published: bool = True, db: Session = Depends(get_db)):
+    """
+    Toggles Business Portal visibility for an already-APPROVED model.
+    Cannot be used to set or bypass APPROVED status — peer review via POST /review is mandatory.
+    """
     p = db.query(Project).filter(Project.id == project_id).first()
     if not p:
         raise HTTPException(status_code=404, detail="Project not found")
-    if is_published and (status or p.status) != "APPROVED":
+    if is_published and p.status != "APPROVED":
         raise HTTPException(
             status_code=403,
             detail="Model must be peer-reviewed and APPROVED before publishing to the Business Portal.",
         )
     p.is_published = is_published
-    if status:
-        p.status = status
     db.commit()
     db.refresh(p)
     return {
@@ -941,8 +968,11 @@ def submit_model_for_review(project_id: str, payload: ModelSubmitReviewIn, reque
     if p.status == "APPROVED":
         raise HTTPException(status_code=400, detail="Model is already APPROVED. Re-open as a new draft revision first.")
 
+    user = require_user(request)
     owner = resolve_verified_actor(request, payload.submitted_by)
     p.created_by = owner
+    if not is_demo_persona_switcher_enabled() and user.user_id:
+        p.created_by_user_id = user.user_id
     p.status = "IN_REVIEW"
     score = _compute_project_compliance(p, db)
     db.add(
@@ -980,8 +1010,15 @@ def review_model(project_id: str, payload: ModelReviewDecisionIn, request: Reque
             detail=f"Model must be in IN_REVIEW status to be reviewed (current status: {p.status}).",
         )
 
+    user = require_user(request)
     reviewer = resolve_verified_actor(request, payload.reviewer_name)
-    if reviewer.lower() == (p.created_by or "").strip().lower():
+    same_owner_id = (
+        not is_demo_persona_switcher_enabled()
+        and bool(user.user_id)
+        and bool(p.created_by_user_id)
+        and user.user_id == p.created_by_user_id
+    )
+    if same_owner_id or reviewer.lower() == (p.created_by or "").strip().lower():
         raise HTTPException(
             status_code=403,
             detail=f"Separation of duties: model owner ({p.created_by}) cannot approve their own model. Switch to another architect/data modeler to review.",
@@ -1050,6 +1087,7 @@ def reopen_model_as_draft(project_id: str, payload: ModelReopenIn, request: Requ
     if not p:
         raise HTTPException(status_code=404, detail="Project not found")
 
+    user = require_user(request)
     actor = resolve_verified_actor(request, payload.actor_name)
     # Ensure a baseline snapshot exists before mutating a previously approved version
     if p.status == "APPROVED":
@@ -1067,6 +1105,8 @@ def reopen_model_as_draft(project_id: str, payload: ModelReopenIn, request: Requ
     p.status = "DRAFT"
     p.is_published = False
     p.created_by = actor or p.created_by
+    if not is_demo_persona_switcher_enabled() and user.user_id:
+        p.created_by_user_id = user.user_id
     _bump_revision(p)
     score = _compute_project_compliance(p, db)
     db.add(

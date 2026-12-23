@@ -1,8 +1,12 @@
 import asyncio
+import ipaddress
 import json
+import os
 import re
+import socket
 import time
 from typing import Any
+from urllib.parse import urlparse
 import httpx
 
 from app.services.naming_engine import (
@@ -73,6 +77,42 @@ def _extract_json_block(text: str) -> dict[str, Any]:
     raise ValueError(f"LLM output was not valid JSON (possibly truncated). Preview: {preview!r}")
 
 
+def _validate_outbound_url(url: str) -> str:
+    """Blocks non-HTTP(S) schemes and prevents SSRF to EC2 IMDS / loopback / private networks in production."""
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError("Invalid outbound endpoint URL: must start with https:// or http://.")
+    host = parsed.hostname.strip().lower()
+    is_local_env = (os.environ.get("APP_ENV") or "").strip().lower() == "local"
+
+    # Always block cloud instance metadata IP (AWS/GCP/Azure IMDS) even locally
+    if host in ("169.254.169.254", "metadata.google.internal", "metadata"):
+        raise ValueError("Outbound requests to cloud metadata endpoints are blocked.")
+
+    if not is_local_env:
+        if parsed.scheme != "https":
+            raise ValueError("Outbound endpoints in production must use https://.")
+        if host in ("localhost", "localhost.localdomain") or host.endswith(".internal") or host.endswith(".local"):
+            raise ValueError("Outbound requests to local/internal hostnames are blocked in production.")
+        try:
+            infos = socket.getaddrinfo(host, parsed.port or 443, type=socket.SOCK_STREAM)
+            for info in infos:
+                ip = ipaddress.ip_address(info[4][0])
+                if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+                    raise ValueError("Outbound requests to private/loopback network addresses are blocked in production.")
+        except ValueError:
+            raise
+        except Exception:
+            pass
+    return url
+
+
+def _scrub_secret(text: str, secret: str) -> str:
+    if not secret or not text:
+        return text
+    return text.replace(secret, "[REDACTED]")
+
+
 async def call_configured_llm_text(
     settings_row: Any,
     system_prompt: str,
@@ -93,6 +133,9 @@ async def call_configured_llm_text(
 
     if provider == "demo" or not api_key:
         return None
+
+    if base_url:
+        _validate_outbound_url(base_url)
 
     async with httpx.AsyncClient(timeout=timeout_seconds) as client:
         if provider == "openrouter":
@@ -213,12 +256,13 @@ async def call_configured_llm_text(
             return resp.json()["content"][0]["text"]
 
         if provider == "gemini":
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
             gen_cfg: dict[str, Any] = {"temperature": 0.2}
             if json_mode:
                 gen_cfg["responseMimeType"] = "application/json"
             resp = await client.post(
                 url,
+                headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
                 json={
                     "system_instruction": {"parts": [{"text": system_prompt}]},
                     "contents": [{"parts": [{"text": user_prompt}]}],
@@ -285,7 +329,8 @@ async def test_llm_connection(settings_row: Any) -> dict[str, Any]:
         }
     except httpx.HTTPStatusError as exc:
         ms = round((time.perf_counter() - start) * 1000)
-        detail = exc.response.text[:250] if exc.response is not None else str(exc)
+        secret = (settings_row.llm_api_key or "").strip()
+        detail = _scrub_secret(exc.response.text[:250] if exc.response is not None else str(exc), secret)
         return {
             "ok": False,
             "provider": provider,
@@ -295,12 +340,13 @@ async def test_llm_connection(settings_row: Any) -> dict[str, Any]:
         }
     except Exception as exc:
         ms = round((time.perf_counter() - start) * 1000)
+        secret = (settings_row.llm_api_key or "").strip()
         return {
             "ok": False,
             "provider": provider,
             "model": model,
             "latency_ms": ms,
-            "message": f"Connection failed ({provider}:{model}): {exc}",
+            "message": f"Connection failed ({provider}:{model}): {_scrub_secret(str(exc), secret)}",
         }
 
 
