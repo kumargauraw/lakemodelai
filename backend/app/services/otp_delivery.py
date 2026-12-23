@@ -15,6 +15,7 @@ import base64
 import json
 import os
 import smtplib
+import threading
 import urllib.parse
 import urllib.request
 from email.message import EmailMessage
@@ -177,3 +178,93 @@ def dispatch_otp(channel: str, contact: str, code: str, purpose: str) -> dict[st
     raise RuntimeError(
         f"No {'SMTP email' if channel == 'email' else 'SMS'} delivery provider is configured and OTP_ALLOW_DEV_PREVIEW is disabled."
     )
+
+
+def _send_admin_signup_email(user_info: dict[str, Any], app_name: str = "LakeModel AI") -> None:
+    """Sends a new-user registration alert via configured SMTP to ADMIN_NOTIFY_EMAIL (comma-separated supported)."""
+    raw_recipients = (os.environ.get("ADMIN_NOTIFY_EMAIL") or "").strip()
+    host = (os.environ.get("SMTP_HOST") or "").strip()
+    if not raw_recipients or not host:
+        return
+
+    recipients = [r.strip() for r in raw_recipients.split(",") if r.strip()]
+    if not recipients:
+        return
+
+    port = int(os.environ.get("SMTP_PORT") or "587")
+    user = (os.environ.get("SMTP_USER") or "").strip()
+    password = (os.environ.get("SMTP_PASS") or "").strip()
+    sender = (os.environ.get("SMTP_FROM") or user or "noreply@lakemodel.local").strip()
+    use_tls = (os.environ.get("SMTP_USE_TLS") or "true").strip().lower() in ("1", "true", "yes")
+
+    full_name = str(user_info.get("full_name") or "Unknown")
+    email = str(user_info.get("email") or "—")
+    phone = str(user_info.get("phone") or "—")
+    organization = str(user_info.get("organization") or "—")
+    role = str(user_info.get("role") or "Data Architect")
+    channel = str(user_info.get("channel") or "email").upper()
+    signed_up_at = str(user_info.get("created_at") or "")
+    total_users = user_info.get("total_users", "")
+    user_agent = str(user_info.get("user_agent") or "—")
+    contact_label = email if email != "—" else phone
+
+    msg = EmailMessage()
+    msg["Subject"] = f"[{app_name}] New User Signup: {full_name} ({contact_label})"
+    msg["From"] = sender
+    msg["To"] = ", ".join(recipients)
+    msg.set_content(
+        f"New user registered on {app_name}:\n\n"
+        f"Full Name:     {full_name}\n"
+        f"Email:         {email}\n"
+        f"Phone:         {phone}\n"
+        f"Organization:  {organization}\n"
+        f"Role:          {role}\n"
+        f"OTP Channel:   {channel}\n"
+        f"Signed Up UTC: {signed_up_at}\n"
+        f"Total Users:   {total_users}\n"
+        f"User-Agent:    {user_agent}\n"
+    )
+    msg.add_alternative(
+        f"""
+        <div style="font-family:system-ui,-apple-system,sans-serif;max-width:540px;margin:0 auto;padding:24px;background:#0d1424;color:#e2e8f0;border-radius:12px;border:1px solid #1e293b;">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:#38bdf8;font-weight:700;margin-bottom:4px;">New Public Preview Signup</div>
+          <h2 style="margin:0 0 16px;color:#ffffff;font-size:18px;">{full_name} joined {app_name}</h2>
+          <table style="width:100%;border-collapse:collapse;font-size:13px;">
+            <tr><td style="padding:7px 0;color:#94a3b8;width:130px;">Email</td><td style="padding:7px 0;color:#f8fafc;font-family:monospace;">{email}</td></tr>
+            <tr><td style="padding:7px 0;color:#94a3b8;">Phone</td><td style="padding:7px 0;color:#f8fafc;font-family:monospace;">{phone}</td></tr>
+            <tr><td style="padding:7px 0;color:#94a3b8;">Organization</td><td style="padding:7px 0;color:#f8fafc;">{organization}</td></tr>
+            <tr><td style="padding:7px 0;color:#94a3b8;">Role</td><td style="padding:7px 0;color:#f8fafc;">{role}</td></tr>
+            <tr><td style="padding:7px 0;color:#94a3b8;">Verified Via</td><td style="padding:7px 0;color:#34d399;font-weight:600;">{channel} OTP</td></tr>
+            <tr><td style="padding:7px 0;color:#94a3b8;">Signed Up (UTC)</td><td style="padding:7px 0;color:#cbd5e1;font-family:monospace;">{signed_up_at}</td></tr>
+            <tr><td style="padding:7px 0;color:#94a3b8;">Total Users</td><td style="padding:7px 0;color:#818cf8;font-weight:700;">{total_users}</td></tr>
+          </table>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid #1e293b;font-size:11px;color:#64748b;word-break:break-word;">
+            User-Agent: {user_agent}
+          </div>
+        </div>
+        """,
+        subtype="html",
+    )
+
+    with smtplib.SMTP(host, port, timeout=12) as smtp:
+        if use_tls:
+            smtp.starttls()
+        if user and password:
+            smtp.login(user, password)
+        smtp.send_message(msg)
+
+
+def notify_new_signup_async(user_info: dict[str, Any], app_name: str = "LakeModel AI") -> None:
+    """Fire-and-forget signup alert so registration latency is unaffected and SMTP errors never block users."""
+    if not (os.environ.get("ADMIN_NOTIFY_EMAIL") or "").strip():
+        return
+    if not (os.environ.get("SMTP_HOST") or "").strip():
+        return
+
+    def _worker() -> None:
+        try:
+            _send_admin_signup_email(user_info, app_name=app_name)
+        except Exception as exc:
+            print(f"[LakeModel AI] Admin signup alert failed (non-blocking): {exc}", flush=True)
+
+    threading.Thread(target=_worker, daemon=True).start()

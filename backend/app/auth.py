@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.database import SessionLocal, get_db
 from app.models import OtpChallenge, UserAccount, UserSession
-from app.services.otp_delivery import dispatch_otp, get_delivery_capabilities
+from app.services.otp_delivery import dispatch_otp, get_delivery_capabilities, notify_new_signup_async
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -449,6 +449,7 @@ def verify_otp(payload: VerifyOtpIn, request: Request, response: Response, db: S
 
     # Load or create UserAccount
     user = _find_user_by_contact(db, chal.channel, chal.contact)
+    is_new_user = user is None
     if not user:
         user = UserAccount(
             full_name=chal.full_name or _humanize_email(chal.contact),
@@ -477,6 +478,22 @@ def verify_otp(payload: VerifyOtpIn, request: Request, response: Response, db: S
     db.add(sess)
     db.commit()
     db.refresh(user)
+
+    if is_new_user:
+        total_users = db.query(UserAccount).count()
+        notify_new_signup_async(
+            {
+                "full_name": user.full_name,
+                "email": user.email or "",
+                "phone": user.phone or "",
+                "organization": user.organization or "",
+                "role": user.role,
+                "channel": chal.channel,
+                "created_at": _now().strftime("%Y-%m-%d %H:%M:%S UTC"),
+                "total_users": total_users,
+                "user_agent": (request.headers.get("user-agent") or "")[:280],
+            }
+        )
 
     is_https = (
         request.url.scheme == "https"
