@@ -317,6 +317,7 @@ export const api = {
   resetNamingStandards: () =>
     req<WorkspaceSettings>("/api/settings/naming-standards/reset", { method: "POST" }),
   getMcpConfig: () => req<any>("/api/mcp/config"),
+  rotateMcpToken: () => req<any>("/api/mcp/rotate-token", { method: "POST" }),
 
   getActiveStandards: () =>
     req<{

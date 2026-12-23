@@ -160,19 +160,27 @@ export function StudioShell() {
   const bootstrapStudio = useCallback(async () => {
     setBootError(null);
     try {
-      const [projs, ws, me] = await Promise.all([
-        api.listProjects(),
-        api.getSettings(),
-        api.getMe().catch(() => null),
-      ]);
+      // Check auth status FIRST before calling protected workspace endpoints so unauthenticated
+      // visitors land cleanly on AuthGate without triggering 401 errors.
+      const me = await api.getMe();
+      setCurrentUser(me);
+
+      const needsAuth = Boolean(me && me.auth_gate_enabled !== false && !me.authenticated);
+      if (needsAuth) {
+        setProjects([]);
+        setActiveProject(null);
+        setSelectedEntity(null);
+        setSelectedColumnName(null);
+        return;
+      }
+
+      const [projs, ws] = await Promise.all([api.listProjects(), api.getSettings()]);
       setProjects(projs);
       setSettings(ws);
-      if (me) setCurrentUser(me);
 
       // Restore the exact model, tab, inspector entity & view filters from the URL on page refresh / deep link.
       // A fresh visit to `/` (no query params) still lands cleanly on Repository Home without auto-opening a model.
-      const needsAuth = Boolean(me && me.auth_gate_enabled !== false && !me.authenticated);
-      if (!needsAuth && typeof window !== "undefined") {
+      if (typeof window !== "undefined") {
         const params = new URLSearchParams(window.location.search);
         const urlModelId = (params.get("model") || "").trim();
         const urlTab = (params.get("tab") || "").trim();
@@ -483,6 +491,11 @@ export function StudioShell() {
     );
   }
 
+  // Open-Source Registration & Email/Phone OTP Login Gate (evaluated before requiring loaded settings)
+  if (!bootError && currentUser && currentUser.auth_gate_enabled !== false && !currentUser.authenticated) {
+    return <AuthGate authInfo={currentUser} onAuthenticated={bootstrapStudio} />;
+  }
+
   if (bootError || !settings) {
     return (
       <div className="flex h-screen items-center justify-center bg-[#090d16] text-slate-200 p-6">
@@ -509,11 +522,6 @@ export function StudioShell() {
         </div>
       </div>
     );
-  }
-
-  // Open-Source Registration & Email/Phone OTP Login Gate (bypassed automatically if SSO header or active session exists)
-  if (currentUser && currentUser.auth_gate_enabled !== false && !currentUser.authenticated) {
-    return <AuthGate authInfo={currentUser} onAuthenticated={bootstrapStudio} />;
   }
 
   return (

@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from types import SimpleNamespace
+from app.auth import require_admin
 from app.database import get_db
 from app.schemas import WorkspaceSettingsOut, WorkspaceSettingsUpdate
 from app.seed import get_or_create_settings
@@ -38,7 +39,7 @@ def get_settings(db: Session = Depends(get_db)):
     return _serialize_settings(row)
 
 
-@router.put("", response_model=WorkspaceSettingsOut)
+@router.put("", response_model=WorkspaceSettingsOut, dependencies=[Depends(require_admin)])
 def update_settings(payload: WorkspaceSettingsUpdate, db: Session = Depends(get_db)):
     row = get_or_create_settings(db)
     for field in (
@@ -68,7 +69,7 @@ def update_settings(payload: WorkspaceSettingsUpdate, db: Session = Depends(get_
     return _serialize_settings(row)
 
 
-@router.post("/naming-standards/reset", response_model=WorkspaceSettingsOut)
+@router.post("/naming-standards/reset", response_model=WorkspaceSettingsOut, dependencies=[Depends(require_admin)])
 def reset_naming_standards(db: Session = Depends(get_db)):
     row = get_or_create_settings(db)
     row.naming_standards_json = json.dumps(load_default_naming_standards(), indent=2)
@@ -77,7 +78,7 @@ def reset_naming_standards(db: Session = Depends(get_db)):
     return _serialize_settings(row)
 
 
-@router.post("/test-llm")
+@router.post("/test-llm", dependencies=[Depends(require_admin)])
 async def test_llm_settings(payload: WorkspaceSettingsUpdate | None = None, db: Session = Depends(get_db)):
     """Tests connectivity using either supplied unsaved form values or saved workspace settings."""
     row = get_or_create_settings(db)

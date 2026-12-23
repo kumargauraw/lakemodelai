@@ -6,7 +6,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from sqlalchemy.orm import Session
 
-from app.auth import resolve_verified_actor
+from app.auth import require_admin, resolve_verified_actor
 from app.database import get_db
 from app.models import StandardsApproval, StandardsChangeRequest
 from app.schemas import GovernancePolicyUpdate, StandardsChangeRequestIn, StandardsReviewIn
@@ -69,7 +69,7 @@ def get_active_standards(db: Session = Depends(get_db)):
     }
 
 
-@router.put("/governance-policy")
+@router.put("/governance-policy", dependencies=[Depends(require_admin)])
 def update_governance_policy(payload: GovernancePolicyUpdate, db: Session = Depends(get_db)):
     ws = get_or_create_settings(db)
     ws.standards_min_approvals = max(2, payload.min_approvals)

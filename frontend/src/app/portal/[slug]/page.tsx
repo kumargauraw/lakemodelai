@@ -27,8 +27,20 @@ export default function BusinessPortalPage() {
 
   if (error) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#090d16] text-rose-300 text-sm">
-        {error}
+      <div className="flex h-screen items-center justify-center bg-[#090d16] p-6 text-slate-200">
+        <div className="max-w-md w-full rounded-2xl border border-slate-800 bg-[#0d1424] p-6 text-center space-y-3 shadow-2xl">
+          <div className="text-sm font-bold text-white">Business Portal Access</div>
+          <p className="text-xs text-rose-300">{error}</p>
+          <p className="text-[11px] text-slate-400">
+            Sign in to LakeModel AI with your Email/Phone OTP to view published Business Portals.
+          </p>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Sign In to LakeModel AI
+          </Link>
+        </div>
       </div>
     );
   }
