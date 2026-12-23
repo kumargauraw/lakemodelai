@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { X, Plus, Trash2, Save, Key, Link2, ShieldAlert, CheckCircle2, AlertTriangle, Sparkles, Loader2 } from "lucide-react";
 import { ColumnDef, Entity, LintReport, ProjectDetail } from "@/lib/types";
 import { api } from "@/lib/api";
@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 interface InspectorPanelProps {
   project: ProjectDetail;
   entity: Entity;
+  focusedColumnName?: string | null;
   lintReport: LintReport | null;
   onClose: () => void;
   onUpdated: () => Promise<void>;
@@ -24,10 +25,12 @@ const PLATFORM_COMMON_TYPES: Record<string, string[]> = {
 export function InspectorPanel({
   project,
   entity,
+  focusedColumnName,
   lintReport,
   onClose,
   onUpdated,
 }: InspectorPanelProps) {
+  const colRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const targetPlatform = (project.target_platform || "databricks").toLowerCase();
   const nativeTypes = PLATFORM_COMMON_TYPES[targetPlatform] || PLATFORM_COMMON_TYPES.databricks;
   const [logicalName, setLogicalName] = useState(entity.logical_name);
@@ -55,6 +58,14 @@ export function InspectorPanel({
     setEnrichNotice(null);
     setSaveError(null);
   }, [entity]);
+
+  useEffect(() => {
+    if (!focusedColumnName) return;
+    const el = colRefs.current[focusedColumnName.toLowerCase()];
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [focusedColumnName, entity.id]);
 
   const handleAiEnrich = async () => {
     setEnriching(true);
@@ -245,7 +256,7 @@ export function InspectorPanel({
             />
           </div>
           <div>
-            <label className="block text-[10.5px] text-slate-400 mb-1">Unity Catalog</label>
+            <label className="block text-[10.5px] text-slate-400 mb-1">Catalog / Database</label>
             <input
               value={catalogName}
               onChange={(e) => setCatalogName(e.target.value)}
@@ -273,7 +284,7 @@ export function InspectorPanel({
             </select>
           </div>
           <div>
-            <label className="block text-[10.5px] text-slate-400 mb-1">Liquid Clustering</label>
+            <label className="block text-[10.5px] text-slate-400 mb-1">Clustering / Sort Keys</label>
             <input
               value={clustering}
               onChange={(e) => setClustering(e.target.value)}
@@ -308,10 +319,21 @@ export function InspectorPanel({
           </div>
 
           <div className="space-y-2">
-            {columns.map((col, idx) => (
+            {columns.map((col, idx) => {
+              const isColFocused =
+                Boolean(focusedColumnName) &&
+                col.physical_name.toLowerCase() === focusedColumnName!.toLowerCase();
+              return (
               <div
                 key={col.id}
-                className="rounded-lg border border-slate-800 bg-slate-900/70 p-2 space-y-1.5"
+                ref={(el) => {
+                  colRefs.current[col.physical_name.toLowerCase()] = el;
+                }}
+                className={`rounded-lg border p-2 space-y-1.5 transition ${
+                  isColFocused
+                    ? "border-indigo-400/70 bg-indigo-950/35 ring-1 ring-indigo-400/40"
+                    : "border-slate-800 bg-slate-900/70"
+                }`}
               >
                 <div className="flex items-center gap-1.5">
                   <input
@@ -414,11 +436,12 @@ export function InspectorPanel({
                     next[idx] = { ...col, description: e.target.value };
                     setColumns(next);
                   }}
-                  placeholder="Column description / Unity Catalog comment..."
+                  placeholder="Column description / catalog comment..."
                   className="w-full rounded border border-slate-800/80 bg-slate-950/40 px-2 py-0.5 text-[10.5px] text-slate-400 focus:text-slate-200 focus:outline-none"
                 />
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 

@@ -29,6 +29,7 @@ interface ErdCanvasProps {
   lintReport: LintReport | null;
   readOnly?: boolean;
   onSelectEntity?: (entity: Entity | null) => void;
+  onSelectColumn?: (entity: Entity, columnName: string) => void;
   onSaveLayout?: (positions: Record<string, { x: number; y: number }>) => void;
 }
 
@@ -45,6 +46,7 @@ export function ErdCanvas({
   lintReport,
   readOnly = false,
   onSelectEntity,
+  onSelectColumn,
   onSaveLayout,
 }: ErdCanvasProps) {
   const [notation, setNotation] = useState<"crowsfoot" | "arrow">("crowsfoot");
@@ -171,13 +173,21 @@ export function ErdCanvas({
     };
   }, [impactSeed, project.mappings, project.relationships, project.metric_views, project.entities]);
 
-  const handleSelectColumnImpact = useCallback((entityId: string, columnName: string) => {
-    setImpactSeed((prev) =>
-      prev && prev.entityId === entityId && prev.columnName.toLowerCase() === columnName.toLowerCase()
-        ? null
-        : { entityId, columnName }
-    );
-  }, []);
+  const handleSelectColumnImpact = useCallback(
+    (entityId: string, columnName: string) => {
+      setImpactSeed((prev) =>
+        prev && prev.entityId === entityId && prev.columnName.toLowerCase() === columnName.toLowerCase()
+          ? null
+          : { entityId, columnName }
+      );
+      const ent = project.entities.find((e) => e.id === entityId) || null;
+      if (ent) {
+        if (onSelectEntity) onSelectEntity(ent);
+        if (onSelectColumn) onSelectColumn(ent, columnName);
+      }
+    },
+    [project.entities, onSelectEntity, onSelectColumn]
+  );
 
   const filteredEntities = useMemo(() => {
     let list = project.entities;

@@ -89,13 +89,12 @@ export function TableNode({ data }: { data: TableNodeData }) {
     return (
       <div
         key={col.id}
-        onClick={(e) => {
+        onClick={() => {
           if (onSelectColumnImpact) {
-            e.stopPropagation();
             onSelectColumnImpact(entity.id, col.physical_name);
           }
         }}
-        title="Click column to trace upstream & downstream Impact Analysis across Bronze → Silver → Gold"
+        title="Click to edit in Inspector & trace upstream/downstream Impact Analysis"
         className={`flex items-center justify-between gap-2 px-3 py-1 text-[11.5px] cursor-pointer transition ${
           isFocus
             ? "bg-indigo-500/35 ring-1 ring-inset ring-indigo-400 text-white"

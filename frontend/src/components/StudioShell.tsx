@@ -61,6 +61,7 @@ export function StudioShell() {
   const [currentUser, setCurrentUser] = useState<AuthMe | null>(null);
   const [lintReport, setLintReport] = useState<LintReport | null>(null);
   const [selectedEntity, setSelectedEntity] = useState<Entity | null>(null);
+  const [selectedColumnName, setSelectedColumnName] = useState<string | null>(null);
   const [repoSearch, setRepoSearch] = useState("");
   const [bootLoaded, setBootLoaded] = useState(false);
   const [bootError, setBootError] = useState<string | null>(null);
@@ -1204,7 +1205,16 @@ export function StudioShell() {
                   layerFilter={layerFilter}
                   showLineageEdges={showLineageEdges}
                   lintReport={lintReport}
-                  onSelectEntity={setSelectedEntity}
+                  onSelectEntity={(ent) => {
+                    setSelectedEntity(ent);
+                    if (!ent || ent.id !== selectedEntity?.id) {
+                      setSelectedColumnName(null);
+                    }
+                  }}
+                  onSelectColumn={(ent, colName) => {
+                    setSelectedEntity(ent);
+                    setSelectedColumnName(colName);
+                  }}
                   onSaveLayout={handleSaveLayout}
                 />
               )}
@@ -1213,8 +1223,12 @@ export function StudioShell() {
               <InspectorPanel
                 project={activeProject}
                 entity={selectedEntity}
+                focusedColumnName={selectedColumnName}
                 lintReport={lintReport}
-                onClose={() => setSelectedEntity(null)}
+                onClose={() => {
+                  setSelectedEntity(null);
+                  setSelectedColumnName(null);
+                }}
                 onUpdated={() => loadProjectById(activeProject.id, false)}
               />
             )}
